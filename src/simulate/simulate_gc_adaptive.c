@@ -243,7 +243,7 @@ void simulate_gc_adaptive(particle_queue* pq, sim_data* sim) {
                             * hin[i] * acceleration.acc[i];
                         p.mileage[i] += hin[i] * acceleration.acc[i];
                         if(acceleration.orbittime[i] >= 0)
-                            acceleration.orbittime[i] += hin[i] * acceleration.acc[i];
+                            acceleration.orbittime[i] += hin[i];
                         /* In case the time step was succesful, pick the
                         smallest recommended value for the next step */
                         if(hnext[i] > hout_orb[i]) {
