@@ -76,7 +76,7 @@ void mccc_gc_euler(
             /* Evaluate collision coefficients and sum them for each *
              * species                                               */
             real gyrofreq =
-                phys_gyrofreq_pnorm(p->mass, p->charge[i] * CONST_E, pin, Bnorm);
+                physlib_gyrofreq_pnorm(p->mass, p->charge[i] * CONST_E, pin, Bnorm);
             real K = 0, Dpara = 0, nu = 0, DX = 0;
             GPU_SEQUENTIAL_LOOP
             for (size_t j = 0; j < n_species; j++)

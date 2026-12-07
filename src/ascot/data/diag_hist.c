@@ -62,7 +62,7 @@ void DiagHist_update_go(
         real ekin = physlib_Ekin_gamma(mrk_f->mass, gamma);
         real pitch = ppar / pnorm;
         real mu = physlib_gc_mu(mrk_f->mass, pnorm, pitch, bnorm);
-        real ptor = phys_ptoroid_fo(
+        real ptor = physlib_ptoroid_fo(
             charge, mrk_f->r[i], mrk_f->p_phi[i], psi);
 
         int valid = 1;
@@ -178,7 +178,7 @@ void DiagHist_update_gc(
         real gamma = physlib_gamma_pnorm(mrk_f->mass, pnorm);
         real ekin = physlib_Ekin_gamma(mrk_f->mass, gamma);
         real pitch = mrk_f->ppar[i] / pnorm;
-        real ptor = phys_ptoroid_gc(
+        real ptor = physlib_ptoroid_gc(
             charge, mrk_f->r[i], mrk_f->ppar[i], psi, bnorm,
             mrk_f->bphi[i]);
 

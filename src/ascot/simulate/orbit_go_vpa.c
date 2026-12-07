@@ -194,7 +194,7 @@ void step_go_vpa(
              * separately using the Euler method */
             real Bnorm = math_normc(mrk->br[i], mrk->bphi[i], mrk->bz[i]);
             real pnorm = math_normc(mrk->p_r[i], mrk->p_phi[i], mrk->p_z[i]);
-            real t_ald = phys_ald_force_chartime(
+            real t_ald = physlib_ald_force_inverse_of_chartime(
                              mrk->charge[i] * CONST_E, mrk->mass, Bnorm, gamma) *
                          aldforce;
             real pparbhatperB =

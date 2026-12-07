@@ -12,27 +12,28 @@
 #include <math.h>
 
 /**
- * Evaluate Lorentz factor from velocity norm.
+ * Evaluate Lorentz factor from speed.
  *
  * \f$ \gamma = \sqrt{\frac{1}{1-v^2/c^2}}\f$
  *
  * where
  *
- * - \f$v\f$ is velocity norm [m/s]
+ * - \f$v\f$ is speed [m/s]
  */
 #define physlib_gamma_vnorm(v)                                                 \
-    (sqrt(1.0 / ((1.0 - v / CONST_C) * (1.0 + v / CONST_C))))
+    (sqrt(1.0 / ((1.0 - (v) / CONST_C) * (1.0 + (v) / CONST_C))))
 
 /**
- * Evaluate velocity norm from Lorentz factor.
+ * Evaluate speed from Lorentz factor.
  *
  * \f$ v = \sqrt{1 - \frac{1}{\gamma^2}}c\f$
  *
  * where
  *
- * - \f$v\f$ is velocity norm [m/s]
+ * - \f$v\f$ is speed [m/s]
  */
-#define physlib_vnorm_gamma(gamma) (sqrt(1.0 - 1.0 / (gamma * gamma)) * CONST_C)
+#define physlib_vnorm_gamma(gamma)                                             \
+    (sqrt((1.0 - 1.0 / (gamma)) * (1.0 + 1.0 / (gamma))) * CONST_C)
 
 /**
  * Evaluate Lorentz factor from momentum norm.
@@ -44,7 +45,8 @@
  * - \f$m\f$ is mass [kg]
  * - \f$p\f$ is momentum norm [kg m/s]
  */
-#define physlib_gamma_pnorm(m, p) (sqrt(1.0 + (p * p) / (m * m * CONST_C2)))
+#define physlib_gamma_pnorm(m, p)                                              \
+    (sqrt(1.0 + ((p) * (p)) / ((m) * (m) * CONST_C2)))
 
 /**
  * Evaluate momentum norm from Lorentz factor.
@@ -57,10 +59,10 @@
  * - \f$\gamma\f$ is the Lorentz factor
  */
 #define physlib_pnorm_gamma(m, gamma)                                          \
-    (sqrt((gamma * gamma - 1.0)) * m * CONST_C)
+    (sqrt(((gamma) - 1.0) * ((gamma) + 1.0)) * (m) * CONST_C)
 
 /**
- * Evaluate Lorentz factor from parallel velocity.
+ * Evaluate Lorentz factor from magnetic moment and parallel velocity.
  *
  * \f$\gamma = \sqrt{\frac{1 + (2\mu B/mc^2)}{1 - v_\parallel^2/c^2}}\f$
  *
@@ -73,11 +75,11 @@
  */
 #define physlib_gamma_vpar(m, mu, vpar, B)                                     \
     (sqrt(                                                                     \
-        (1.0 + (2.0 * mu * B) / (m * CONST_C2)) /                              \
-        ((1.0 - vpar / CONST_C) * (1.0 + vpar / CONST_C))))
+        (1.0 + (2.0 * (mu) * (B)) / ((m) * CONST_C2)) /                        \
+        ((1.0 - (vpar) / CONST_C) * (1.0 + (vpar) / CONST_C))))
 
 /**
- * Evaluate Lorentz factor from parallel momentum.
+ * Evaluate Lorentz factor from magnetic moment and parallel momentum.
  *
  * \f$\gamma = \sqrt{1 + 2\mu B/mc^2 + (p_\parallel/mc)^2}\f$
  *
@@ -89,8 +91,8 @@
  * - \f$B\f$ is magnetic field norm [T]
  */
 #define physlib_gamma_ppar(m, mu, ppar, B)                                     \
-    (sqrt(1.0 + 2 * mu * B / (m * CONST_C2) + ppar * ppar / (m * m * CONST_C2)))
-
+    (sqrt(1.0 + 2.0 * (mu) * (B) / ((m) * CONST_C2) +                          \
+          ((ppar) / ((m) * CONST_C)) * ((ppar) / ((m) * CONST_C))))
 /**
  * Evaluate kinetic energy [J] from Lorentz factor.
  *
@@ -101,7 +103,7 @@
  * - \f$m\f$ is mass [kg]
  * - \f$\gamma\f$ is the Lorentz factor
  */
-#define physlib_Ekin_gamma(m, gamma) ((gamma - 1.0) * m * CONST_C2)
+#define physlib_Ekin_gamma(m, gamma) (((gamma) - 1.0) * (m) * CONST_C2)
 
 /**
  * Evaluate Lorentz factor from kinetic energy [J].
@@ -113,7 +115,7 @@
  * - \f$m\f$ is mass [kg]
  * - \f$\gamma\f$ is the Lorentz factor
  */
-#define physlib_gamma_Ekin(m, ekin) (ekin / (m * CONST_C2) + 1.0)
+#define physlib_gamma_Ekin(m, ekin) ((ekin) / ((m) * CONST_C2) + 1.0)
 
 /**
  * Evaluate kinetic energy [J] from momentum norm.
@@ -126,23 +128,25 @@
  * - \f$p\f$ is momentum norm [kg m/s]
  */
 #define physlib_Ekin_pnorm(m, p)                                               \
-    ((physlib_gamma_pnorm(m, p) - 1.0) * m * CONST_C2)
+    (((p) * (p)) / ((m) * (physlib_gamma_pnorm(m, p) + 1.0)))
 
 /**
- * Evaluate kinetic energy [J] from parallel momentum.
+ * Evaluate kinetic energy [J] from magnetic moment and parallel momentum.
  *
  * \f$E_\mathrm{kin}=(\gamma(m, \mu, p_\parallel, B) - 1) * m c^2\f$
  *
  * where
  *
  * - \f$m\f$ is mass [kg]
+ * - \f$\mu\f$ is the magnetic moment [J/T]
  * - \f$p_\parallel\f$ is parallel momentum [kg m/s]
+ * - \f$B\f$ is the magnitude of magnetic flux density
  */
 #define physlib_Ekin_ppar(m, mu, ppar, B)                                      \
-    ((physlib_gamma_ppar(m, mu, ppar, B) - 1.0) * m * CONST_C2)
+    ((physlib_gamma_ppar(m, mu, ppar, B) - 1.0) * (m) * CONST_C2)
 
 /**
- * Evaluate velocity norm [m/s] from momentum norm.
+ * Evaluate speed [m/s] from momentum norm.
  *
  * \f$v = p/\gamma(p)m\f$
  *
@@ -151,19 +155,20 @@
  * - \f$m\f$ is mass [kg]
  * - \f$p\f$ is momentum norm [kg m/s]
  */
-#define physlib_vnorm_pnorm(m, p) (p / sqrt(m * m + (p * p) / CONST_C2))
+#define physlib_vnorm_pnorm(m, p)                                              \
+    (((p) / (m)) / sqrt(1.0 + ((p) / ((m) * CONST_C)) * ((p) / ((m) *CONST_C))))
 
 /**
- * Evaluate momentum norm [kg m/s] from velocity norm.
+ * Evaluate momentum norm [kg m/s] from speed.
  *
  * \f$p = \gamma(v)mv\f$
  *
  * where
  *
  * - \f$m\f$ is mass [kg]
- * - \f$v\f$ is velocity norm [m/s]
+ * - \f$v\f$ is speed [m/s]
  */
-#define physlib_pnorm_vnorm(m, v) (m * v * physlib_gamma_vnorm(v))
+#define physlib_pnorm_vnorm(m, v) ((m) * (v) * physlib_gamma_vnorm(v))
 
 /**
  * Evaluate guiding center parallel momentum [kg m/s] from momentum norm
@@ -176,7 +181,7 @@
  * - \f$p\f$ is momentum norm [kg m/s]
  * - \f$\xi\f$ is pitch
  */
-#define physlib_gc_ppar(p, xi) (p * xi)
+#define physlib_gc_ppar(p, xi) ((p) * (xi))
 
 /**
  * Evaluate guiding center magnetic moment [J/T] from momentum norm and
@@ -191,7 +196,8 @@
  * - \f$\xi\f$ is pitch
  * - \f$B\f$ is magnetic field norm [T]
  */
-#define physlib_gc_mu(m, p, xi, B) (p * p * (1.0 - xi * xi) / (2 * B * m))
+#define physlib_gc_mu(m, p, xi, B) \
+    ((p) * (p) * (1.0 - (xi)) * (1.0 + (xi)) / (2 * (B) * (m)))
 
 /**
  * Evaluate guiding center momentum norm [kg m/s] from parallel momentum
@@ -206,8 +212,8 @@
  * - \f$p_\parallel\f$ is parallel momentum [kg m/s]
  * - \f$B\f$ is magnetic field norm [T]
  */
-#define physlib_gc_p(m, mu, ppar, B)                                           \
-    (m * CONST_C * sqrt(pow(physlib_gamma_ppar(m, mu, ppar, B), 2) - 1))
+#define physlib_gc_p(m, mu, ppar, B) \
+    (sqrt((ppar) * (ppar) + 2.0 * (m) * (mu) * (B)))
 
 /**
  * Evaluate guiding center pitch from parallel momentum and magnetic
@@ -222,26 +228,27 @@
  * - \f$p_\parallel\f$ is parallel momentum [kg m/s]
  * - \f$B\f$ is magnetic field [T]
  */
-#define physlib_gc_xi(m, mu, ppar, B) (ppar / physlib_gc_p(m, mu, ppar, B))
+#define physlib_gc_xi(m, mu, ppar, B) ((ppar) / physlib_gc_p(m, mu, ppar, B))
 
 /**
  * Evaluate gyroradius [m] from momentum vector.
  *
- * \f$\rho_g = \frac{\mathbf{p}\cdot\mathbf{B}}{|q|B^2}\f$
+ * \f$\rho_g = \frac{\sqrt{p^2-(\mathbf{p}\cdot\mathbf{B})^2}}{|q|B^2}\f$
  *
  * where
  *
  * - \f$q\f$ is charge [C]
- * - \f$\mathbf{v}\f$ is momentum vector [kg m/s]
+ * - \f$\mathbf{p}\f$ is momentum vector [kg m/s]
  * - \f$\mathbf{B}\f$ is magnetic field vector [T]
  */
 #define physlib_gyrolength_p(q, p, B)                                          \
-    (math_dot(p, B) / (fabs(q) * math_dot(B, B)))
+    (sqrt( (math_dot(p,p)*math_dot(B,B) - math_dot(p, B)*math_dot(p, B) ) ) /   \
+    (fabs(q) * math_dot(B, B)) )
 
 /**
- * Evaluate gyroradius [m] from parallel momentum and magnetic moment.
+ * Evaluate gyroradius [m] from magnetic moment.
  *
- * \f$\rho_g = \frac{1}{|q|}\sqrt{\frac{2\gamma(m, \mu, p_\parallel, B) m \mu}
+ * \f$\rho_g = \frac{1}{|q|}\sqrt{\frac{2 m \mu}
  *             {B}}\f$
  *
  * where
@@ -249,11 +256,10 @@
  * - \f$m\f$ is mass [kg]
  * - \f$q\f$ is charge [C]
  * - \f$\mu\f$ is magnetic moment [J/T]
- * - \f$p_\parallel\f$ is parallel momentum [kg m/s]
  * - \f$B\f$ is magnetic field norm [T]
  */
-#define phys_gyrolength_ppar(m, q, mu, ppar, B)                                \
-    (sqrt(2 * m * mu * physlib_gamma_ppar(m, mu, ppar, B) / B) / fabs(q))
+#define physlib_gyrolength_mu(m, q, mu, B)                                     \
+    (sqrt(2.0 * (m) * (mu) / (B)) / fabs(q))
 
 /**
  * Evaluate gyrofrequency [rad/s] from momentum norm.
@@ -267,8 +273,8 @@
  * - \f$p\f$ is momentum norm [kg m/s]
  * - \f$B\f$ is magnetic field norm [T]
  */
-#define phys_gyrofreq_pnorm(m, q, p, B)                                        \
-    (fabs(q) * B / (m * physlib_gamma_pnorm(m, p)))
+#define physlib_gyrofreq_pnorm(m, q, p, B)                                     \
+    (fabs(q) * (B) / ((m) * physlib_gamma_pnorm(m, p)))
 
 /**
  * @brief Evaluate gyrofrequency [rad/s] from parallel momentum and magnetic
@@ -284,8 +290,8 @@
  * - \f$p_\parallel\f$ is parallel momentum [kg m/s]
  * - \f$B\f$ is magnetic field norm [T]
  */
-#define phys_gyrofreq_ppar(m, q, mu, ppar, B)                                  \
-    (fabs(q) * B / (m * physlib_gamma_ppar(m, mu, ppar, B)))
+#define physlib_gyrofreq_ppar(m, q, mu, ppar, B)                               \
+    (fabs(q) * (B) / ((m) * physlib_gamma_ppar(m, mu, ppar, B)))
 
 /**
  * @brief Evaluate toroidal canonical momentum for particle
@@ -301,7 +307,7 @@
  * \f$q\f$ is the charge of the particle [C]
  * \f$\psi\f$ is the poloidal magnetic flux [Tm^2]
  */
-#define phys_ptoroid_fo(q, R, pphi, psi) (R * pphi + q * psi)
+#define physlib_ptoroid_fo(q, R, p_phi, psi) ((R) * (p_phi) + (q) * (psi))
 
 /**
  * @brief Evaluate toroidal canonical momentum for guiding center
@@ -319,12 +325,12 @@
  * \f$q\f$ is the charge of the particle [C]
  * \f$\psi\f$ is the poloidal magnetic flux [Tm^2]
  */
-#define phys_ptoroid_gc(q, R, ppar, psi, B, Bphi)                              \
-    (ppar * R * (Bphi / B) + q * psi)
+#define physlib_ptoroid_gc(q, R, ppar, psi, B, Bphi)                           \
+    ((ppar) * (R) * ((Bphi) / (B)) + (q) * (psi))
 
 /**
- * @brief Evaluate perpendicular speed from velocity norm and parallel
- * component of velocity for guiding centre.
+ * @brief Evaluate perpendicular speed from speed and parallel velocity for
+ * guiding centre.
  *
  * \f$v_{\perp} = \sqrt{v^2 - v_{\parallel}^2}\f$
  *
@@ -334,11 +340,12 @@
  * - \f$v\f$ is speed [m/s]
  * - \f$v_{\parallel}\f$ is parallel velocity component [m/s]
  */
-#define phys_vperp_gc(v, vpar) sqrt(pow(v, 2) - pow(vpar, 2))
+#define physlib_vperp_gc(v, vpar)                                              \
+    sqrt(((v) - fabs(vpar)) * ((v) + fabs(vpar)))
 
 /**
  * @brief Evaluate perpendicular momentum from momentum norm and parallel
- * component of momentum for guiding centre.
+ * momentum for guiding centre.
  *
  * \f$p_{\perp} = \sqrt{p^2 - p_{\parallel}^2}\f$
  *
@@ -348,7 +355,8 @@
  * - \f$p\f$ is momentum [kg m/s]
  * - \f$p_{\parallel}\f$ is parallel momentum component [kg m/s]
  */
-#define phys_pperp_gc(p, ppar) sqrt(pow(p, 2) - pow(ppar, 2))
+#define physlib_pperp_gc(p,ppar)                                               \
+    sqrt(((p) - fabs(ppar)) * ((p) + fabs(ppar)))
 
 /**
  * @brief Evaluate magnitude of parallel momentum from kinetic energy
@@ -357,34 +365,33 @@
  *
  * where
  *
- * \f$abs(p_{\parallel})\f$ is the magnitude of the parallel component of
- *                           momentum
+ * \f$abs(p_{\parallel})\f$ is the magnitude of the parallel momentum
  * \f$\gamma\f$ is the Lorentz factor [-]
  * \f$m\f$ is the mass of the particle [kg]
  * \f$c\f$ is the speed of light in vacuum [m/s]
  * \f$\mu\f$ is the magnetic moment of the particle [J/T]
  * \f$B\f$ is the magnitude of magnetic flux density [T]
  */
-#define phys_ppar_Ekin(m, ekin, mu, B)                                         \
-    (sqrt(                                                                     \
-        (physlib_gamma_Ekin(m, ekin) * physlib_gamma_Ekin(m, ekin) - 1.0) *    \
-            m * m * CONST_C2 -                                                 \
-        2.0 * m * mu * B))
+#define physlib_ppar_Ekin(m, ekin, mu, B)                                      \
+    (sqrt(((physlib_gamma_Ekin((m), (ekin)) - 1.0) *                           \
+           (physlib_gamma_Ekin((m), (ekin)) + 1.0)) *                          \
+          (m) * (m) * CONST_C2 - \
+          2.0 * (m) * (mu) * (B)))
 
 /**
- * @brief Evaluates magnitude of perpendicular velocity based on the magnetic
- * moment
+ * @brief Evaluates perpendicular speed based on the magnetic moment and gamma.
  *
- * \f$v_{\perp} = \sqrt{\frac{2\mu B}{m}}\f$
+ * \f$v_{\perp} = \frac{1}{\gamma}\sqrt{\frac{2\mu B}{m}}\f$
  *
  * where
  *
- * \f$v_{\perp}\f$ is the perpendicular speed [m/S]
+ * \f$v_{\perp}\f$ is the perpendicular speed [m/s]
  * \f$\mu\f$ is the magnetic moment [J/T]
  * \f$B\f$ is the magnitude of the magnetic flux density [T]
- * \f$\m\f$ is the mass of the particle [kg]
+ * \f$m\f$ is the mass of the particle [kg]
  */
-#define phys_vperp_mu(m, mu, B) sqrt(2 * mu * B / m)
+#define physlib_vperp_mu(m, mu, B, gamma)                                      \
+    ((sqrt(2 * (mu) * (B) / (m)) ) / (gamma) )
 
 /**
  * @brief  Evaluates magnitude of parallel momentum from magnetic moment and
@@ -404,11 +411,11 @@
  * \f$\Omega\f$ is the gyrofrequency [rad/s]
  * \f$\mu\f$ is the magnetic moment [J/T]
  */
-#define phys_ppar_mu(m, mu, B, q, gyrof)                                       \
-    (m * CONST_C *                                                             \
-     sqrt(                                                                     \
-         (q * B / (gyrof * m)) * (q * B / (gyrof * m)) -                       \
-         2 * mu * B / (m * CONST_C2) - 1))
+#define physlib_ppar_mu(m, mu, B, q, gyrof)                                    \
+    ((m) * CONST_C *                                                           \
+     sqrt((fabs(q) * (B) / ((gyrof) * (m))) *                                  \
+          (fabs(q) * (B) / ((gyrof) * (m))) -                                  \
+          2.0 * (mu) * (B) / ((m) * CONST_C2) - 1.0))
 
 // ISSUE: SEEMS TO CONTAIN A BUG!
 /**
@@ -422,13 +429,13 @@
  * \f$B\f$ is the magnitude of the magnetic flux density [T]
  * \f$R\f$ is the major radius [m]
  * \f$B_{\phi}\f$ is the toroidal component of the magnetic flux density [T]
- * \f$\Pi_{\phi}\f$ is the canonical momentum conjugate to (the toroidal angle)
- * \f$\phi\f$ [J s/rad]
+ * \f$\Pi_{\phi}\f$ is the canonical momentum conjugate to the toroidal angle
+ *                      \f$\phi\f$ [J s/rad]
  * \f$q\f$ is the charge of the particle [C]
  * \f$\psi\f$ is the poloidal magnetic flux [Tm^2]
  */
-#define phys_ppar_pphi(B, R, B_phi, p_phi, q, psi)                             \
-    (B / (R * B_phi) * (p_phi - q * psi))
+#define physlib_ppar_pphi(B, R, B_phi, p_phi, q, psi)                          \
+    (((B) / ((R) * (B_phi))) * ((p_phi) - (q) * (psi)))
 
 /**
  * @brief Characteristic time for the radiation reaction force
@@ -437,9 +444,10 @@
  * the Abrahams-Lorentz-Dirac radiation reaction force
  * http://de.arxiv.org/abs/1412.1966
  */
-#define phys_ald_force_chartime(q, m, B, gamma)                                \
-    ((q * q * q * q) * (B * B) /                                               \
-     (6.0 * CONST_PI * CONST_E0 * gamma * (m * m * m) * CONST_C * CONST_C2))
+#define physlib_ald_force_inverse_of_chartime(q, m, B, gamma)                  \
+    ((q) * (q) * (q) * (q) * (B) * (B) /                                       \
+     (6.0 * CONST_PI * CONST_E0 * (gamma) *                                    \
+      (m) * (m) * (m) * CONST_C * CONST_C2))
 
 /**
  * @brief Evaluate collision parameter [kg^2 m^3 / s^4]
@@ -454,7 +462,8 @@
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_cab(qa, qb, nb, clogab)                                     \
-    (nb * qa * qa * qb * qb * clogab / (4 * CONST_PI * CONST_E0 * CONST_E0))
+    ((nb) * (qa) * (qa) * (qb) * (qb) * (clogab) /                             \
+    (4 * CONST_PI * CONST_E0 * CONST_E0))
 
 /**
  * @brief Evaluate non-relativistic drag coefficient [m/s^2]
@@ -468,14 +477,15 @@
  * - \f$m_b\f$ is plasma species mass [kg]
  * - \f$q_b\f$ is plasma species charge [C]
  * - \f$n_b\f$ is plasma species density [m^-3]
- * - \f$v_b\f$ is plasma species thermal velocity [m/s]
+ * - \f$v_b\f$ is plasma species thermal speed [m/s]
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_Q(ma, qa, mb, qb, nb, vb, clogab, mu0)                      \
-    (-mccc_coefs_cab(qa, qb, nb, clogab) * mu0 / (ma * mb * vb * vb))
+    (-mccc_coefs_cab(qa, qb, nb, clogab) * (mu0) / ((ma) * (mb) * (vb) * (vb)))
 
 /**
- * @brief Evaluate derivative of non-relativistic drag coefficient [m/s^2]
+ * @brief Evaluate derivative of non-relativistic drag coefficient w.r.t test
+ * particle speed, v_a. [1/s]
  *
  *\f$Q'=-c_{ab}(q_a,q_b,n_b,\ln\Lambda_{ab})\mu_0'(v_a/v_b) / (m_a m_b v_b^2)\f$
  *
@@ -486,11 +496,12 @@
  * - \f$m_b\f$ is plasma species mass [kg]
  * - \f$q_b\f$ is plasma species charge [C]
  * - \f$n_b\f$ is plasma species density [m^-3]
- * - \f$v_b\f$ is plasma species thermal velocity [m/s]
+ * - \f$v_b\f$ is plasma species thermal speed [m/s]
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_dQ(ma, qa, mb, qb, nb, vb, clogab, dmu0)                    \
-    (-mccc_coefs_cab(qa, qb, nb, clogab) * dmu0 / (ma * mb * vb * vb * vb))
+    (-mccc_coefs_cab(qa, qb, nb, clogab) * (dmu0) /                            \
+    ((ma) * (mb) * (vb) * (vb) * (vb)))
 
 /**
  * @brief Evaluate non-relativistic friction coefficient [m/s^2]
@@ -505,12 +516,12 @@
  * - \f$m_b\f$ is plasma species mass [kg]
  * - \f$q_b\f$ is plasma species charge [C]
  * - \f$n_b\f$ is plasma species density [m^-3]
- * - \f$v_b\f$ is plasma species thermal velocity [m/s]
+ * - \f$v_b\f$ is plasma species thermal speed [m/s]
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_F(ma, qa, mb, qb, nb, vb, clogab, mu0)                      \
-    (-(1 / mb + 1 / ma) * mccc_coefs_cab(qa, qb, nb, clogab) * mu0 /           \
-     (ma * vb * vb))
+    (-(1.0 / (mb) + 1.0 / (ma)) * mccc_coefs_cab(qa, qb, nb, clogab) * (mu0) / \
+    ((ma) * (vb) * (vb)))
 
 /**
  * @brief Evaluate non-relativistic parallel diffusion coefficient [m^2/s^3]
@@ -525,20 +536,21 @@
  *
  * - \f$m_a\f$ is test particle mass [kg]
  * - \f$q_a\f$ is test particle charge [C]
- * - \f$v_a\f$ is test particle velocity [m/s]
+ * - \f$v_a\f$ is test particle speed [m/s]
  * - \f$q_b\f$ is plasma species charge [C]
  * - \f$n_b\f$ is plasma species density [m^-3]
- * - \f$v_b\f$ is plasma species thermal velocity [m/s]
+ * - \f$v_b\f$ is plasma species thermal speed [m/s]
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_Dpara(ma, qa, va, qb, nb, vb, clogab, mu0)                  \
-    ((va > 0) ? mccc_coefs_cab(qa, qb, nb, clogab) * mu0 / (2 * ma * ma * va)  \
-              : mccc_coefs_cab(qa, qb, nb, clogab) * 4 /                       \
-                    (6 * CONST_SQRTPI * ma * ma * vb))
+    (((va) > 0) ? mccc_coefs_cab(qa, qb, nb, clogab) * (mu0) /                 \
+                (2.0 * (ma) * (ma) * (va))                                     \
+              : mccc_coefs_cab(qa, qb, nb, clogab) * 4.0 /                     \
+                (6.0 * CONST_SQRTPI * (ma) * (ma) * (vb)))
 
 /**
- * Evaluate derivative of non-relativistic parallel diffusion
- * coefficient [m/s^2]
+ * Evaluate derivative of non-relativistic parallel diffusion coefficient w.r.t
+ * test-particle speed, v_a. [m/s^2]
  *
  * \f$D_\parallel'=c_{ab}(q_a,q_b,n_b,\ln\Lambda_{ab})(\mu_0'(v_a/v_b)/v_b
   - \mu(v_a/v_b)/v_a)/(2m_a^2v_a)\f$
@@ -547,15 +559,15 @@
  *
  * - \f$m_a\f$ is test particle mass [kg]
  * - \f$q_a\f$ is test particle charge [C]
- * - \f$v_a\f$ is test particle velocity [m/s]
+ * - \f$v_a\f$ is test particle speed [m/s]
  * - \f$q_b\f$ is plasma species charge [C]
  * - \f$n_b\f$ is plasma species density [m^-3]
- * - \f$v_b\f$ is plasma species thermal velocity [m/s]
+ * - \f$v_b\f$ is plasma species thermal speed [m/s]
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_dDpara(ma, qa, va, qb, nb, vb, clogab, mu0, dmu0)           \
-    (mccc_coefs_cab(qa, qb, nb, clogab) * (dmu0 / vb - mu0 / va) /             \
-     (2 * ma * ma * va))
+    (mccc_coefs_cab(qa, qb, nb, clogab) * ((dmu0) / (vb) - (mu0) / (va)) /     \
+    (2 * (ma) * (ma) * (va)))
 
 /**
  * @brief Evaluate non-relativistic perpendicular diffusion
@@ -571,16 +583,17 @@
  *
  * - \f$m_a\f$ is test particle mass [kg]
  * - \f$q_a\f$ is test particle charge [C]
- * - \f$v_a\f$ is test particle velocity [m/s]
+ * - \f$v_a\f$ is test particle speed [m/s]
  * - \f$q_b\f$ is plasma species charge [C]
  * - \f$n_b\f$ is plasma species density [m^-3]
- * - \f$v_b\f$ is plasma species thermal velocity [m/s]
+ * - \f$v_b\f$ is plasma species thermal speed [m/s]
  * - \f$\ln\Lambda_{ab}\f$ is Coulomb logarithm.
  */
 #define mccc_coefs_Dperp(ma, qa, va, qb, nb, vb, clogab, mu1)                  \
-    ((va > 0) ? mccc_coefs_cab(qa, qb, nb, clogab) * mu1 / (2 * ma * ma * va)  \
+    (((va) > 0) ? mccc_coefs_cab(qa, qb, nb, clogab) * (mu1) /                 \
+                (2 * (ma) * (ma) * (va))                                       \
               : mccc_coefs_cab(qa, qb, nb, clogab) * 4 /                       \
-                    (6 * CONST_SQRTPI * ma * ma * vb))
+                (6 * CONST_SQRTPI * (ma) * (ma) * (vb)))
 
 /**
  * @brief Evaluate guiding center drag coefficient [m/s^2]
@@ -589,11 +602,12 @@
  *
  * where
  *
- * - \f$v_a\f$ is test particle velocity [m/s]
- * - \f$D_parallel\f$ is  [1/s]
+ * - \f$v_a\f$ is test particle speed [m/s]
+ * - \f$D_parallel\f$ is  [m^2/s^3]
  * - \f$Q\f$ is  [m/s^2]
  */
-#define mccc_coefs_K(va, Dpara, dDpara, Q) (Q + dDpara + 2 * Dpara / va)
+#define mccc_coefs_K(va, Dpara, dDpara, Q)                                     \
+    ((Q) + (dDpara) + 2.0 * (Dpara) / (va))
 
 /**
  * @brief Evaluate pitch collision frequency [1/s]
@@ -602,10 +616,10 @@
  *
  * where
  *
- * - \f$v_a\f$ is test particle velocity [m/s]
- * - \f$D_perp\f$ is  []
+ * - \f$v_a\f$ is test particle speed [m/s]
+ * - \f$D_perp\f$ is  [m^2/s^3]
  */
-#define mccc_coefs_nu(va, Dperp) (2 * Dperp / (va * va))
+#define mccc_coefs_nu(va, Dperp) (2.0 * (Dperp) / ((va) * (va)))
 
 /**
  * @brief Evaluate spatial diffusion coefficient [m^2/s]
@@ -614,13 +628,14 @@
  *
  * where
  *
- * - \f$xi\f$ is test particle pitch
+ * - \f$\xi\f$ is test particle pitch
  * - \f$D_\parallel\f$ is parallel diffusion coefficient [m^2/s^3]
  * - \f$D_perp\f$ is perpendicular diffusion coefficient [m^2/s^3]
- * - \f$\omega_g\f$ is gyrofrequency [1/s]
+ * - \f$\omega_g\f$ is gyrofrequency [rad/s]
  */
 #define mccc_coefs_DX(xi, Dpara, Dperp, gyrofreq)                              \
-    ((0.5 * (Dpara - Dperp) * (1 - xi * xi) + Dperp) / (gyrofreq * gyrofreq))
+    ((0.5 * ((Dpara) - (Dperp)) * (1.0 - (xi)) * (1.0 + (xi)) + (Dperp)) /     \
+     ((gyrofreq) * (gyrofreq)))
 
 GPU_DECLARE_TARGET_SIMD
 static void mccc_coefs_mufun(real mufun[3], real x);
@@ -633,13 +648,13 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(nspec, mb, qb, nb, Tb)
  * Coulomb logarithm is evaluated separately with respect to each plasma
  * species. It is calculated as a logarithm of the ratio of maximum and
  * minimum impact parameters. Maximum impact parameter is the Debye length
- * and minimum impact parameter is either classical particle radius or
- * inverse of De Broglie wavelength.
+ * and minimum impact parameter is either classical distance of closest approach
+ * or quantum diffraction length.
  *
  * @param clogab Array where evaluated values for Coulomb logarithm are stored.
  * @param ma Test particle mass [kg].
  * @param qa Test particle charge [C].
- * @param va Test particle velocity [m/s].
+ * @param va Test particle speed [m/s].
  * @param nspec Number of plasma species.
  * @param mb Plasma species masses [kg].
  * @param qb Plasma species charge states [e].
@@ -661,9 +676,9 @@ inline static void mccc_coefs_clog(
     GPU_SEQUENTIAL_LOOP
     for (size_t i = 0; i < nspec; i++)
     {
-        sum += nb[i] * qb[i] * qb[i] * CONST_E * CONST_E / Tb[i];
+        sum += nb[i] * qb[i] * qb[i] / Tb[i];
     }
-    real debyeLength = sqrt(CONST_E0 / sum);
+    real debyeLength = sqrt(CONST_E0 / sum) * (1.0 / CONST_E);
 
     /* Evaluate classical and quantum mechanical impact parameter. The one *
      * that is larger is used to evaluate Coulomb logarithm.               */
@@ -675,10 +690,7 @@ inline static void mccc_coefs_clog(
         real bcl = fabs(qa * qb[i] * CONST_E / (4 * CONST_PI * CONST_E0 * mr * vbar));
         real bqm = fabs(CONST_HBAR / (2 * mr * sqrt(vbar)));
 
-        if (bcl > bqm)
-            clogab[i] = log(debyeLength / bcl);
-        else
-            clogab[i] = log(debyeLength / bqm);
+        clogab[i] = log(debyeLength / ((bcl > bqm) ? bcl : bqm));
     }
 }
 
@@ -696,21 +708,26 @@ inline static void mccc_coefs_clog(
  */
 inline static void mccc_coefs_mufun(real mufun[3], real x)
 {
-    if (x != 0)
-    {
-        real expm2x = exp(-x * x);
-        real erfx = erf(x);
+    real x2 = x * x;
+    real expm2x = exp(-x2);
+    real erfx = erf(x);
 
-        mufun[0] = (erfx - 2 * x * expm2x / CONST_SQRTPI) / (x * x);
-        mufun[1] = erfx - 0.5 * mufun[0];
-        mufun[2] = 4 * expm2x / CONST_SQRTPI - 2 * mufun[0] / x;
-    }
-    else
-    {
-        mufun[0] = 0;
-        mufun[1] = 0;
-        mufun[2] = 4 / (3 * CONST_SQRTPI);
-    }
+    /* The Taylor series have an error O(x^9) for mufuns 0 and 1, and O(x^8)  *
+     * for mufun[2]                                                           */
+    mufun[0] = (fabs(x) > 0.1)
+        ? (erfx - 2 * x * expm2x / CONST_SQRTPI) / x2
+        : 4 / CONST_SQRTPI * (x / 3 - x * x2 / 5 + x * x2 * x2 / 14
+            - x * x2 * x2 * x2 / 54);
+
+    mufun[1] = (fabs(x) > 0.1)
+        ? erfx - 0.5 * mufun[0]
+        : 4 / CONST_SQRTPI * (x / 3 - x * x2 / 15 + x * x2 * x2 / 70
+            - x * x2 * x2 * x2 / 378);
+
+    mufun[2] = (fabs(x) > 0.1)
+        ? 4 * expm2x / CONST_SQRTPI - 2 * mufun[0] / x
+        : 4 / CONST_SQRTPI * (1.0 / 3 - 3 * x2 / 5 + 5 * x2 * x2 / 14
+            - 7 * x2 * x2 * x2 / 54);
 }
 
 GPU_DECLARE_TARGET_SIMD
@@ -719,7 +736,7 @@ GPU_DECLARE_TARGET_SIMD
  *
  * @param ydot Output right hand side of the equations of motion in a
  *             6-length array (rdot, phidot, zdot, ppardot, mudot, chidot).
- * @param y Input coordinates in a 5-length array (r, phi, z, rhopar, mu).
+ * @param y Input coordinates in a 6-length array (r, phi, z, ppar, mu, zeta).
  * @param mass Mass [kg].
  * @param charge Charge [C].
  * @param b_db Magnetic field and derivatives at the guiding center location.
@@ -786,7 +803,7 @@ inline static void step_gceom(
     ydot[4] = 0;
     ydot[5] = charge * normb / (gamma * mass);
 
-    real t_ald = phys_ald_force_chartime(charge, mass, normb, gamma) * aldforce;
+    real t_ald = physlib_ald_force_inverse_of_chartime(charge, mass, normb, gamma) * aldforce;
     real C = 2 * y[4] * normb / (mass * CONST_C2);
     ydot[3] += -t_ald * y[3] * C;
     ydot[4] += -2 * t_ald * y[4] * (1 + C);

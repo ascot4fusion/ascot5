@@ -169,10 +169,10 @@ void rfof_resonance_check_and_kick_gc(
                 2 * p->mu[i] * B / p->mass);
             v_perp = sqrt(2 * p->mu[i] * B / p->mass);
 
-            P_phi = phys_ptoroid_gc(
+            P_phi = physlib_ptoroid_gc(
                 p->charge[i] * CONST_E, p->r[i], p->ppar[i], psi, B,
                 p->bphi[i]);
-            gyrof = phys_gyrofreq_ppar(
+            gyrof = physlib_gyrofreq_ppar(
                 p->mass, p->charge[i] * CONST_E, p->mu[i], p->ppar[i], B);
             real q_safe = 1.0;
             real majR = 1.65; // For now AUG
