@@ -32,26 +32,26 @@ void Diag_onload(Diagnostics *diag)
 
 void Diag_update_go(
     Diagnostics *diag, Bfield *bfield, MarkerGyroOrbit *mrk_f,
-    MarkerGyroOrbit *mrk_i)
+    MarkerGyroOrbit *mrk_i, Plasma *plasma)
 {
     for (size_t i = 0; i < diag->nhist; i++)
         DiagHist_update_go(diag->hist[i], bfield, mrk_f, mrk_i);
     if (diag->orbit != NULL)
         DiagOrbit_update_go(diag->orbit, bfield, mrk_f, mrk_i);
     if (diag->moment != NULL)
-        DiagMoment_update_go(diag->moment, bfield, mrk_f, mrk_i);
+        DiagMoment_update_go(diag->moment, bfield, mrk_f, mrk_i, plasma);
 }
 
 void Diag_update_gc(
     Diagnostics *diag, Bfield *bfield, MarkerGuidingCenter *mrk_f,
-    MarkerGuidingCenter *mrk_i)
+    MarkerGuidingCenter *mrk_i, Plasma *plasma)
 {
     for (size_t i = 0; i < diag->nhist; i++)
         DiagHist_update_gc(diag->hist[i], bfield, mrk_f, mrk_i);
     if (diag->orbit != NULL)
         DiagOrbit_update_gc(diag->orbit, bfield, mrk_f, mrk_i);
     if (diag->moment != NULL)
-        DiagMoment_update_gc(diag->moment, bfield, mrk_f, mrk_i);
+        DiagMoment_update_gc(diag->moment, bfield, mrk_f, mrk_i, plasma);
 }
 
 void Diag_update_fl(

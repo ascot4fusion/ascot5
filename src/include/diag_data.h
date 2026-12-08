@@ -203,6 +203,8 @@ typedef enum
     MOMENT_JPAR,          /**< Parallel current density [A/m^2].              */
     MOMENT_JTOR,          /**< Toroidal current density [A/m^2].              */
     MOMENT_CPDEP,         /**< Collisional power deposition [W/m^3].          */
+    MOMENT_CPDEP_E,       /**< Collisional power deposition to electrons [W/m^3]. */
+    MOMENT_CPDEP_I,       /**< Collisional power deposition to ions [W/m^3].  */
     MOMENT_TORTORQ,       /**< Toroidal j x B torque [N*m/m^3].               */
     MOMENT_TORCTORQ,      /**< Toroidal collisional torque [N*m/m^3].         */
     MOMENT_TORCTORQPPHI,  /**< Toroidal torque from changes in toroidal canonical momentum P_phi [N*m/m^3]. */

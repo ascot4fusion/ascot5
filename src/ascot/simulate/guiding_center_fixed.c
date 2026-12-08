@@ -253,7 +253,9 @@ int simulate_gc_fixed(Simulation *sim, MarkerQueue *pq, size_t vector_size)
         endcond_check_gc(&p, &p0, sim);
 
         /* Update diagnostics */
-        Diag_update_gc(&sim->diagnostics, &sim->bfield, &p, &p0);
+        Diag_update_gc(
+            &sim->diagnostics, &sim->bfield, &p, &p0,
+            sim->options->enable_coulomb_collisions ? &sim->plasma : NULL);
 
 /* Update running particles */
 #ifdef GPU

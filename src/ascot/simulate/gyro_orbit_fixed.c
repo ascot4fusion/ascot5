@@ -209,7 +209,9 @@ int simulate_go_fixed(Simulation *sim, MarkerQueue *pq, size_t vector_size)
         if (!(sim->options->record_mode))
         {
             /* Record particle coordinates */
-            Diag_update_go(&sim->diagnostics, &sim->bfield, &p, &p0);
+            Diag_update_go(
+                &sim->diagnostics, &sim->bfield, &p, &p0,
+                sim->options->enable_coulomb_collisions ? &sim->plasma : NULL);
         }
         else
         {
@@ -241,7 +243,9 @@ int simulate_go_fixed(Simulation *sim, MarkerQueue *pq, size_t vector_size)
                     gc_i.running[i] = 0;
                 }
             }
-            Diag_update_gc(&sim->diagnostics, &sim->bfield, &gc_f, &gc_i);
+            Diag_update_gc(
+                &sim->diagnostics, &sim->bfield, &gc_f, &gc_i,
+                sim->options->enable_coulomb_collisions ? &sim->plasma : NULL);
         }
 
         /* Update running particles */
