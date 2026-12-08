@@ -11,6 +11,7 @@
 #include "diag_data.h"
 #include "marker.h"
 #include "options.h"
+#include "plasma.h"
 
 /**
  * Offload data to the accelerator.
@@ -33,10 +34,12 @@ void Diag_onload(Diagnostics *diag);
  * @param bfield Magnetic field data.
  * @param mrk_f Marker at the end of the time-step.
  * @param mrk_i Marker at the beginning of the time-step.
+ * @param plasma Plasma data used to evaluate the collisional moments, or
+ *        NULL if collisions are disabled (collisional moments are zero).
  */
 void Diag_update_go(
     Diagnostics *diag, Bfield *bfield, MarkerGyroOrbit *mrk_f,
-    MarkerGyroOrbit *mrk_i);
+    MarkerGyroOrbit *mrk_i, Plasma *plasma);
 
 /**
  * Collect diagnostics for guiding-center markers.
@@ -45,10 +48,12 @@ void Diag_update_go(
  * @param bfield Magnetic field data.
  * @param mrk_f Marker at the end of the time-step.
  * @param mrk_i Marker at the beginning of the time-step.
+ * @param plasma Plasma data used to evaluate the collisional moments, or
+ *        NULL if collisions are disabled (collisional moments are zero).
  */
 void Diag_update_gc(
     Diagnostics *diag, Bfield *bfield, MarkerGuidingCenter *mrk_f,
-    MarkerGuidingCenter *mrk_i);
+    MarkerGuidingCenter *mrk_i, Plasma *plasma);
 
 /**
  * Collect diagnostics for field-line markers.

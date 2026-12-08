@@ -408,7 +408,9 @@ int simulate_gc_adaptive(Simulation *sim, MarkerQueue *pq, size_t vector_size)
         }
         cputime_last = cputime;
         endcond_check_gc(&p, &p0, sim);
-        Diag_update_gc(&sim->diagnostics, &sim->bfield, &p, &p0);
+        Diag_update_gc(
+            &sim->diagnostics, &sim->bfield, &p, &p0,
+            sim->options->enable_coulomb_collisions ? &sim->plasma : NULL);
 #ifdef GPU
         n_running = 0;
         GPU_PARALLEL_LOOP_ALL_LEVELS_REDUCTION(n_running)

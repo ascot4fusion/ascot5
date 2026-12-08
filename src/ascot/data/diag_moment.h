@@ -12,6 +12,7 @@
 #include "bfield_data.h"
 #include "diag.h"
 #include "marker.h"
+#include "plasma.h"
 #include <stdlib.h>
 
 /**
@@ -35,9 +36,12 @@ void DiagMoment_onload(DiagMoment *moment);
  * @param bfield Magnetic field data.
  * @param mrk_f Marker at the end of the time-step.
  * @param mrk_i Marker at the beginning of the time-step.
+ * @param plasma Plasma data used to evaluate the collisional moments, or
+ *        NULL if collisions are disabled (collisional moments are zero).
  */
 void DiagMoment_update_go(
-    DiagMoment *moment, Bfield *bfield, MarkerGyroOrbit *mrk_f, MarkerGyroOrbit *mrk_i);
+    DiagMoment *moment, Bfield *bfield, MarkerGyroOrbit *mrk_f, MarkerGyroOrbit *mrk_i,
+    Plasma *plasma);
 
 /**
  * Update moment for guiding-center markers.
@@ -46,7 +50,10 @@ void DiagMoment_update_go(
  * @param bfield Magnetic field data.
  * @param mrk_f Marker at the end of the time-step.
  * @param mrk_i Marker at the beginning of the time-step.
+ * @param plasma Plasma data used to evaluate the collisional moments, or
+ *        NULL if collisions are disabled (collisional moments are zero).
  */
 void DiagMoment_update_gc(
-    DiagMoment *moment, Bfield *bfield, MarkerGuidingCenter *mrk_f, MarkerGuidingCenter *mrk_i);
+    DiagMoment *moment, Bfield *bfield, MarkerGuidingCenter *mrk_f,
+    MarkerGuidingCenter *mrk_i, Plasma *plasma);
 #endif

@@ -409,6 +409,8 @@ MOMENTS: MappingProxyType = MappingProxyType({
     "jpar": "A*m",
     "jphi": "A*m",
     "powerdep": "W",
+    "powerdep_e": "W",
+    "powerdep_i": "W",
     "torque_jxb": "N*m",
     "torque_coll": "N*m",
     "torque_pphi": "N*m",
@@ -422,10 +424,14 @@ The order must match the ``MomentType`` enum in ``diag_data.h``.
 - 'jpar': Parallel current density, sum of q*v_par*w*dt.
 - 'jphi': Toroidal current density, sum of q*v_phi*w*dt. For guiding centers
   v_phi = v_par*B_phi/|B| (drifts are neglected).
-- 'powerdep': Collisional power deposition to plasma, sum of -dE_coll*w.
+- 'powerdep': Collisional power deposition to plasma, sum of -m*v*K*w*dt,
+  where K is the collisional drag summed over plasma species.
+- 'powerdep_e': Part of 'powerdep' deposited to electrons.
+- 'powerdep_i': Part of 'powerdep' deposited to all ion species.
 - 'torque_jxb': j x B torque density, sum of -q*dpsi*w.
 - 'torque_coll': Collisional torque density, sum of
-  -R*dppar_coll*(B_phi/|B|)*w.
+  -R*(B_phi/|B|)*m*xi*(K - v*nu)*w*dt, where nu is the pitch collision
+  frequency summed over plasma species.
 - 'torque_pphi': Torque density from changes in canonical toroidal momentum,
   sum of -dP_phi*w.
 """
