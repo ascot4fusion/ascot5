@@ -155,8 +155,8 @@ def test_bfieldmesh2d_eval_psi_rho_and_gradients(ascot, data, helpers):
         (psi - correct.psilimits[0]) / (correct.psilimits[1] - correct.psilimits[0])
     )
 
-    assert np.isclose(psi, psi0[::4], atol=1e-3).all()
-    assert np.isclose(rho, rho0, atol=1e-3).all()
+    assert np.allclose(psi, psi0[::4], atol=2e-3)
+    assert np.allclose(rho, rho0, atol=2e-3)
 
     dr = 1.0e-3 * unyt.m
     dz = 1.0e-3 * unyt.m

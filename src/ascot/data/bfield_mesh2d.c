@@ -71,13 +71,13 @@ int BfieldMesh2D_init(
 
             // Upper triangle
             bfield->indices[6 * i + 0] = r * nz + z;
-            bfield->indices[6 * i + 1] = r * nz + (z + 1);
-            bfield->indices[6 * i + 2] = (r + 1) * nz + z;
+            bfield->indices[6 * i + 1] = (r + 1) * nz + z;
+            bfield->indices[6 * i + 2] = r * nz + (z + 1);
 
             // Lower triangle
             bfield->indices[6 * i + 3] = (r + 1) * nz + z;
-            bfield->indices[6 * i + 4] = r * nz + (z + 1);
-            bfield->indices[6 * i + 5] = (r + 1) * nz + (z + 1);
+            bfield->indices[6 * i + 4] = (r + 1) * nz + (z + 1);
+            bfield->indices[6 * i + 5] = r * nz + (z + 1);
         }
     }
 
@@ -106,41 +106,12 @@ void BfieldMesh2D_offload(BfieldMesh2D *bfield)
         bfield->bz.c [0:bfield->bz.nx * bfield->bz.ny * NSIZE_COMP2D])
 }
 
-err_t BfieldMesh2D_eval_psi(
-    real psi[1], real r, real z, BfieldMesh2D *bfield)
-{
-    // TODO:
-
-    err_t err = 0;
-    int interperr = Spline2D_eval_f(&psi[0], &bfield->psi, r, z);
-
-    err = ERROR_CHECK(
-        err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_BFIELD_SPLINE2D_C);
-    return err;
-}
-
-err_t BfieldMesh2D_eval_psi_dpsi(
-    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield)
-{
-    err_t err = 0;
-    real psi_dpsi_temp[6];
-    int interperr = Spline2D_eval_f_ddf(psi_dpsi_temp, &bfield->psi, r, z);
-    psi_dpsi[0] = psi_dpsi_temp[0];
-    psi_dpsi[1] = psi_dpsi_temp[1];
-    psi_dpsi[2] = 0;
-    psi_dpsi[3] = psi_dpsi_temp[2];
-
-    err = ERROR_CHECK(
-        err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_BFIELD_SPLINE2D_C);
-    return err;
-}
-
 //  Barycentric Coordinate Point-in-Triangle Test.
-bool point_intersects_triangle(real r, real z, const Vertex2D* v1, const Vertex2D* v2, const Vertex2D* v3, real barycentric[3])
+bool point_triangle_intersects(real r, real z, const Vertex2D* v1, const Vertex2D* v2, const Vertex2D* v3, real barycentric[3])
 {
     // Maybe save det on the triangle as it is being re calculated constantlly?
     real det = (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
-    real inv_det = 1.0 / det;
+    real inv_det = 1.0 / fabs(det);
 
     // Degenerate triangle
     if (fabs(det) < 1e-14) {
@@ -158,91 +129,154 @@ bool point_intersects_triangle(real r, real z, const Vertex2D* v1, const Vertex2
         && barycentric[2] >= -eps;
 }
 
-// 2.5 hrs
-err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
+int point_mesh_intersection(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
 {
-    // Find intersection
     for (unsigned int i = 0; i < bfield->triangle_count; i++) {
-        real barycentric[3];
         const Vertex2D* v1 = &bfield->vertices[bfield->indices[3 * i + 0]];
         const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * i + 1]];
         const Vertex2D* v3 = &bfield->vertices[bfield->indices[3 * i + 2]];
-        if (!point_intersects_triangle(r, z, v1, v2, v3, barycentric))
+        if (!point_triangle_intersects(r, z, v1, v2, v3, barycentric))
             continue;
-
-        b[0] = barycentric[0] * v1->br   + barycentric[1] * v2->br   + barycentric[2] * v3->br;
-        b[1] = barycentric[0] * v1->bphi + barycentric[1] * v2->bphi + barycentric[2] * v3->bphi;
-        b[2] = barycentric[0] * v1->bz   + barycentric[1] * v2->bz   + barycentric[2] * v3->bz;
-
-        // Triangle determinant
-        // TODO: make sense of this code!!
-
-        real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
-        if (fabs(det) < 1e-14) {
-            return ERR_INTERPOLATED_OUTSIDE_RANGE;
-        }
-
-        real inv_det = 1.0 / det;
-
-        // Derivatives of psi
-        real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
-        real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
-
-        // Poloidal magnetic field correction
-        b[0] -= dpsi_dz / r;
-        b[2] += dpsi_dr / r;
-        // ENDS here
-
-        return 0;
-
+        
+        return i;
     }
 
     // No triangle found!
-    return ERR_INTERPOLATED_OUTSIDE_RANGE;
+    return -1;
+}
+
+err_t BfieldMesh2D_eval_psi(
+    real psi[1], real r, real z, BfieldMesh2D *bfield)
+{
+    real barycentric[3];
+    int id = point_mesh_intersection(r, z, bfield, barycentric); 
+    if (id == -1)
+        return ERR_INTERPOLATED_OUTSIDE_RANGE;
+
+    const Vertex2D* v1 = &bfield->vertices[bfield->indices[3 * id + 0]];
+    const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * id + 1]];
+    const Vertex2D* v3 = &bfield->vertices[bfield->indices[3 * id + 2]];
+
+    psi[0] = barycentric[0] * v1->psi   + barycentric[1] * v2->psi   + barycentric[2] * v3->psi;
+
+    return 0;
+}
+
+err_t BfieldMesh2D_eval_psi_dpsi(
+    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield)
+{
+    real barycentric[3];
+    int id = point_mesh_intersection(r, z, bfield, barycentric); 
+    if (id == -1)
+        return ERR_INTERPOLATED_OUTSIDE_RANGE;
+
+    const Vertex2D* v1 = &bfield->vertices[bfield->indices[3 * id + 0]];
+    const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * id + 1]];
+    const Vertex2D* v3 = &bfield->vertices[bfield->indices[3 * id + 2]];
+
+    psi_dpsi[0] = barycentric[0] * v1->psi   + barycentric[1] * v2->psi   + barycentric[2] * v3->psi;
+
+    real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
+    real inv_det = 1.0 / fabs(det);
+
+    // Derivatives of psi
+    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
+    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
+
+    psi_dpsi[1] = dpsi_dz;
+    psi_dpsi[2] = 0;
+    psi_dpsi[3] = dpsi_dr;
+
+    return 0;
+}
+
+// 2.5 hrs
+err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
+{
+    real barycentric[3];
+    int id = point_mesh_intersection(r, z, bfield, barycentric); 
+    if (id == -1)
+        return ERR_INTERPOLATED_OUTSIDE_RANGE;
+
+    const Vertex2D* v1 = &bfield->vertices[bfield->indices[3 * id + 0]];
+    const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * id + 1]];
+    const Vertex2D* v3 = &bfield->vertices[bfield->indices[3 * id + 2]];
+
+    b[0] = barycentric[0] * v1->br   + barycentric[1] * v2->br   + barycentric[2] * v3->br;
+    b[1] = barycentric[0] * v1->bphi + barycentric[1] * v2->bphi + barycentric[2] * v3->bphi;
+    b[2] = barycentric[0] * v1->bz   + barycentric[1] * v2->bz   + barycentric[2] * v3->bz;
+
+    // Triangle determinant
+    // TODO: make sense of this code!!
+    real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
+    real inv_det = 1.0 / fabs(det);
+
+    // Derivatives of psi
+    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
+    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
+
+    // Poloidal magnetic field correction
+    b[0] -= dpsi_dz / r;
+    b[2] += dpsi_dr / r;
+
+    return 0;
 }
 
 err_t BfieldMesh2D_eval_b_db(
     real b_db[12], real r, real z, BfieldMesh2D *bfield)
 {
-    // TODO: 
+    real barycentric[3];
+    int id = point_mesh_intersection(r, z, bfield, barycentric); 
+    if (id == -1)
+        return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
-    err_t err = 0;
-    real b_db_temp[6];
-    int interperr = 0;
+    const Vertex2D* v1 = &bfield->vertices[bfield->indices[3 * id + 0]];
+    const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * id + 1]];
+    const Vertex2D* v3 = &bfield->vertices[bfield->indices[3 * id + 2]];
 
-    interperr += Spline2D_eval_f_ddf(b_db_temp, &bfield->br, r, z);
-    b_db[0] = b_db_temp[0];
-    b_db[3] = b_db_temp[1];
+    b_db[0] = barycentric[0] * v1->br   + barycentric[1] * v2->br   + barycentric[2] * v3->br;
+    b_db[1] = barycentric[0] * v1->bphi + barycentric[1] * v2->bphi + barycentric[2] * v3->bphi;
+    b_db[2] = barycentric[0] * v1->bz   + barycentric[1] * v2->bz   + barycentric[2] * v3->bz;
+
+    real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
+    real inv_det = 1.0 / fabs(det);
+
+    // Derivatives of br
+    real dbr_dr = (v1->br * (v2->z - v3->z) + v2->br * (v3->z - v1->z) + v3->br * (v1->z - v2->z)) * inv_det;
+    real dbr_dz = (v1->br * (v3->r - v2->r) + v2->br * (v1->r - v3->r) + v3->br * (v2->r - v1->r)) * inv_det;
+
+    // Derivatives of bphi
+    real dbphi_dr = (v1->bphi * (v2->z - v3->z) + v2->bphi * (v3->z - v1->z) + v3->bphi * (v1->z - v2->z)) * inv_det;
+    real dbphi_dz = (v1->bphi * (v3->r - v2->r) + v2->bphi * (v1->r - v3->r) + v3->bphi * (v2->r - v1->r)) * inv_det;
+
+    // Derivatives of bz
+    real dbz_dr = (v1->bz * (v2->z - v3->z) + v2->bz * (v3->z - v1->z) + v3->bz * (v1->z - v2->z)) * inv_det;
+    real dbz_dz = (v1->bz * (v3->r - v2->r) + v2->bz * (v1->r - v3->r) + v3->bz * (v2->r - v1->r)) * inv_det;
+
+    // Derivatives of psi
+    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
+    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
+
+    // Poloidal magnetic field correction
+    b_db[0] -= dpsi_dz / r;
+    b_db[2] += dpsi_dr / r;
+
+    // Derivatives with respect to R
+    b_db[3] = dbr_dr + dpsi_dz / (r * r);
+    b_db[6] = dbphi_dr;
+    b_db[9] = dbz_dr - dpsi_dr / (r * r);
+
+    // Derivatives with respect to phi (axisymmetric)
     b_db[4] = 0;
-    b_db[5] = b_db_temp[2];
-
-    interperr += Spline2D_eval_f_ddf(b_db_temp, &bfield->bphi, r, z);
-    b_db[1] = b_db_temp[0];
-    b_db[6] = b_db_temp[1];
     b_db[7] = 0;
-    b_db[8] = b_db_temp[2];
-
-    interperr += Spline2D_eval_f_ddf(b_db_temp, &bfield->bz, r, z);
-    b_db[2] = b_db_temp[0];
-    b_db[9] = b_db_temp[1];
     b_db[10] = 0;
-    b_db[11] = b_db_temp[2];
 
-    err = ERROR_CHECK(
-        err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_BFIELD_SPLINE2D_C);
+    // Derivatives with respect to Z
+    b_db[5] = dbr_dz;
+    b_db[8] = dbphi_dz;
+    b_db[11] = dbz_dz;
 
-    real psi_dpsi[6];
-    interperr = Spline2D_eval_f_ddf(psi_dpsi, &bfield->psi, r, z);
-    b_db[0] += -psi_dpsi[2] / r;
-    b_db[3] += psi_dpsi[2] / (r * r) - psi_dpsi[5] / r;
-    b_db[5] += -psi_dpsi[4] / r;
-    b_db[2] += psi_dpsi[1] / r;
-    b_db[9] += -psi_dpsi[1] / (r * r) + psi_dpsi[3] / r;
-    b_db[11] += psi_dpsi[5] / r;
-
-    err = ERROR_CHECK(
-        err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_BFIELD_SPLINE2D_C);
-    return err;
+    return 0;
 }
 
 err_t BfieldMesh2D_eval_axisrz(real rz[2], BfieldMesh2D *bfield)
