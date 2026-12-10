@@ -7,12 +7,14 @@
     ~BfieldAnalytical
     ~BfieldSpline2D
     ~BfieldSpline3D
+    ~BfieldMesh2D
     ~BfieldLinear3D
     ~BfieldStellarator
     ~CreateBfieldMixin.create_bfieldcartesian
     ~CreateBfieldMixin.create_bfieldanalytical
     ~CreateBfieldMixin.create_bfieldspline2d
     ~CreateBfieldMixin.create_bfieldspline3d
+    ~CreateBfieldMixin.create_bfieldmesh2d
     ~CreateBfieldMixin.create_bfieldlinear3d
     ~CreateBfieldMixin.create_bfieldstellarator
 
@@ -28,6 +30,9 @@
     :members:
 
 .. autoclass:: BfieldSpline3D
+    :members:
+
+.. autoclass:: BfieldMesh2D
     :members:
 
 .. autoclass:: BfieldLinear3D
@@ -56,11 +61,13 @@ from .cartesian import BfieldCartesian
 from .analytical import BfieldAnalytical
 from .spline2d import BfieldSpline2D
 from .spline3d import BfieldSpline3D
+from .mesh2d import BfieldMesh2D
 from .linear3d import BfieldLinear3D
 from .stellarator import BfieldStellarator
 
 BfieldType: TypeAlias = (
     BfieldCartesian | BfieldAnalytical | BfieldSpline2D | BfieldSpline3D |
+    BfieldMesh2D |
     BfieldLinear3D | BfieldStellarator
     )
 """Union of all possible magnetic field types."""
@@ -76,6 +83,7 @@ class Bfield(ctypes.Structure):
         ("analytical", ctypes.POINTER(analytical.Struct)),
         ("spline2d", ctypes.POINTER(spline2d.Struct)),
         ("spline3d", ctypes.POINTER(spline3d.Struct)),
+        ("mesh2d", ctypes.POINTER(mesh2d.Struct)),
         ("linear3d", ctypes.POINTER(linear3d.Struct)),
         ("stellarator", ctypes.POINTER(stellarator.Struct)),
         ("type", ctypes.c_int32),
@@ -88,6 +96,7 @@ class CreateBfieldMixin(
     analytical.CreateMixin,
     spline2d.CreateMixin,
     spline3d.CreateMixin,
+    mesh2d.CreateMixin,
     linear3d.CreateMixin,
     stellarator.CreateMixin,
     ):
@@ -102,6 +111,7 @@ __all__  = [
     "BfieldAnalytical",
     "BfieldSpline2D",
     "BfieldSpline3D",
+    "BfieldMesh2D",
     "BfieldLinear3D",
     "BfieldStellarator",
     ]

@@ -35,15 +35,15 @@ int BfieldMesh2D_init(
     bfield->vertices = xmalloc(&err, nr * nz * sizeof(Vertex2D));
     for (size_t r = 0; r < nr; r++) {
         for (size_t z = 0; z < nz; z++) {
-            real tr = (real)r / nr;
-            real tz = (real)z / nz;
+            real tr = (real)r / (nr - 1);
+            real tz = (real)z / (nz - 1);
             size_t i = r * nz + z;
-            bfield->vertices->r = rlim[0] * (1 - tr) + rlim[1] * tr;
-            bfield->vertices->z = zlim[0] * (1 - tz) + zlim[1] * tz;
-            bfield->vertices->psi = psi[i];
-            bfield->vertices->br = br[i];
-            bfield->vertices->bz = bz[i];
-            bfield->vertices->bphi = bphi[i];
+            bfield->vertices[i].r = rlim[0] * (1 - tr) + rlim[1] * tr;
+            bfield->vertices[i].z = zlim[0] * (1 - tz) + zlim[1] * tz;
+            bfield->vertices[i].psi = psi[i];
+            bfield->vertices[i].br = br[i];
+            bfield->vertices[i].bz = bz[i];
+            bfield->vertices[i].bphi = bphi[i];
         }
     }
 
@@ -162,7 +162,7 @@ bool point_intersects_triangle(real r, real z, const Vertex2D* v1, const Vertex2
 err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
 {
     // Find intersection
-    for (int i = 0; i < bfield->triangle_count; i++) {
+    for (unsigned int i = 0; i < bfield->triangle_count; i++) {
         real barycentric[3];
         const Vertex2D* v1 = &bfield->vertices[bfield->indices[3 * i + 0]];
         const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * i + 1]];
@@ -178,11 +178,11 @@ err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
         // TODO: make sense of this code!!
 
         real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
-        real inv_det = 1.0 / det;
-
         if (fabs(det) < 1e-14) {
             return ERR_INTERPOLATED_OUTSIDE_RANGE;
         }
+
+        real inv_det = 1.0 / det;
 
         // Derivatives of psi
         real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
