@@ -19,6 +19,7 @@ typedef enum Bfield_type
     BFIELD_ANALYTICAL,    /**< Corresponds to BfieldAnalytical.               */
     BFIELD_SPLINE2D,      /**< Corresponds to BfieldSpline2D.                 */
     BFIELD_SPLINE3D,      /**< Corresponds to BfieldSpline3D.                 */
+    BFIELD_MESH2D,        /**< Corresponds to BfieldMesh2D.                 */
     BFIELD_LINEAR3D,      /**< Corresponds to BfieldLinear3D.                 */
     BFIELD_STELLARATOR,   /**< Corresponds to BfieldStellarator.              */
 } Bfield_type;
@@ -76,6 +77,12 @@ typedef struct
     real coefficients[13];
 } BfieldAnalytical;
 
+typedef struct Vertex2D {
+    real r, z;
+    real psi, br, bz, bphi
+} Vertex2D;
+
+
 /**
  * Spline-interpolated 2D magnetic field data.
  */
@@ -103,6 +110,23 @@ typedef struct
 } BfieldSpline3D;
 
 /**
+ * Mesh-interpolated 2D magnetic field data.
+ */
+typedef struct
+{
+    real axisrz[2];    /**< Magnetic axis (R, z) coordinates [m].             */
+    real psilimits[2]; /**< Poloidal flux at axis and separatrix [Wb/rad].    */
+    Vertex2D* vertices;
+    unsigned int* indices;
+    unsigned int triangle_count;
+    Spline2D psi;      /**< Poloidal flux spline-interpolant [Wb/rad].        */
+    Spline2D br;       /**< Spline-interpolant for R component of B [T].      */
+    Spline2D bz;       /**< Spline-interpolant for z component of B [T].      */
+    Spline2D bphi;     /**< Spline-interpolant for phi component of B [T].    */
+} BfieldMesh2D;
+
+
+/**
  * Spline-interpolated stellarator magnetic field data.
  */
 typedef struct
@@ -128,6 +152,7 @@ typedef struct
     BfieldAnalytical *analytical;   /**< Analytical data.                     */
     BfieldSpline2D *spline2d;       /**< Spline 2D data.                      */
     BfieldSpline3D *spline3d;       /**< Spline 3D data.                      */
+    BfieldMesh2D *mesh2d;           /**< Mesh 2D data.                        */
     BfieldLinear3D *linear3d;       /**< Linear 3D data.                      */
     BfieldStellarator *stellarator; /**< Stellarator data.                    */
     Bfield_type type;               /**< Current magnetic field type.         */
