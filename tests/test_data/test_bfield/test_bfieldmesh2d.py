@@ -25,13 +25,16 @@ def data(request, ascot):
         nz=200,
         zlim=unyt.unyt_array([-4, 4], "m"),
     )
-    out = template.create_input(preview=True).export()
-
-    if not optional:
+    # TODO: BfieldMesh2D.export is not implemented yet,
+    # so use the template's input.
+    out = dict(template.data)
+    if optional:
+        shape = out["psi"].shape
+        out["br"] = unyt.unyt_array(np.zeros(shape), "T")
+        out["bz"] = unyt.unyt_array(np.zeros(shape), "T")
+    else:
         del out["axisrz"]
         del out["psilimits"]
-        del out["br"]
-        del out["bz"]
     return out
 
 

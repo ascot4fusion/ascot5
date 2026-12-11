@@ -1,9 +1,9 @@
 /**
- * @file bfield_spline2d.h
- * Spline-interpolated axisymmetric tokamak magnetic field implementation.
+ * @file bfield_mesh2d.h
+ * Axisymmetric tokamak magnetic field interpolated on a triangle mesh.
  *
- * Both poloidal flux and magnetic field is evaluated by interpolating
- * uniform 2D tables in which the data is provided. The poloidal component of
+ * Poloidal flux and magnetic field are tabulated at the mesh vertices and
+ * interpolated linearly within each triangle. The poloidal component of
  * the evaluated magnetic field includes the contribution from the gradient of
  * the poloidal flux.
  */
@@ -14,10 +14,10 @@
 #include "parallel.h"
 
 /**
- * Initialize the 2D spline-interpolated tokamak magnetic field data.
+ * Initialize the 2D mesh-interpolated tokamak magnetic field data.
  *
- * Assigns the fields in the struct with the provided values, and initializes
- * and allocates the spline-interpolants.
+ * Assigns the fields in the struct with the provided values, and allocates
+ * and builds the triangle mesh (vertices, triangle indices and neighbours).
  *
  * @param bfield The struct to initialize.
  * @param nr Number of R grid points in the data.
@@ -45,7 +45,7 @@ int BfieldMesh2D_init(
 /**
  * Free allocated resources
  *
- * Spline-interpolants are freed.
+ * The vertex, index and neighbour arrays are freed.
  *
  * @param bfield The struct whose fields are deallocated.
  */
@@ -69,8 +69,7 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  *
  * @return Zero if the evaluation succeeded.
  */
-err_t BfieldMesh2D_eval_psi(
-    real psi[1], real r, real z, BfieldMesh2D *bfield);
+err_t BfieldMesh2D_eval_psi(real psi[1], real r, real z, BfieldMesh2D *bfield);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)

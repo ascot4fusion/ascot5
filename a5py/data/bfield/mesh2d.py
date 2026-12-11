@@ -9,27 +9,42 @@ import numpy as np
 from numpy.ctypeslib import ndpointer
 
 from a5py import utils
-from a5py.libascot import LIBASCOT, DataStruct, Spline2D, init_fun
+from a5py.libascot import LIBASCOT, DataStruct, init_fun
 from a5py.exceptions import AscotMeltdownError
 from a5py.data.access import InputVariant, Leaf, TreeMixin
 
 
+MeshIndex = ctypes.c_uint
+"""Matches ``mesh_index_t`` in bfield_data.h."""
+
+
+# pylint: disable=too-few-public-methods
+class Vertex2D(ctypes.Structure):
+    """Python wrapper for the Vertex2D struct in bfield_data.h."""
+
+    _fields_ = [
+        ("r", ctypes.c_double),
+        ("z", ctypes.c_double),
+        ("psi", ctypes.c_double),
+        ("br", ctypes.c_double),
+        ("bz", ctypes.c_double),
+        ("bphi", ctypes.c_double),
+    ]
+
+
 # pylint: disable=too-few-public-methods, too-many-instance-attributes
 class Struct(DataStruct):
-    """Python wrapper for the struct in B_2DS.h."""
+    """Python wrapper for the BfieldMesh2D struct in bfield_data.h."""
 
-    # TODO: add verticies and indicies
     _fields_ = [
         ("axisrz", ctypes.c_double * 2),
         ("psilimits", ctypes.c_double * 2),
-        ("vertices", ctypes.c_void_p), # Fix later?
-        ("indices", ctypes.POINTER(ctypes.c_uint32)),
-        ("triangle_count", ctypes.c_uint32),
-        ("psi", Spline2D),
-        ("br", Spline2D),
-        ("bz", Spline2D),
-        ("bphi", Spline2D),
-        ]
+        ("vertices", ctypes.POINTER(Vertex2D)),
+        ("indices", ctypes.POINTER(MeshIndex)),
+        ("neighbors", ctypes.POINTER(MeshIndex)),
+        ("vertex_count", ctypes.c_size_t),
+        ("triangle_count", ctypes.c_size_t),
+    ]
 
 init_fun(
     "BfieldMesh2D_init",
@@ -49,26 +64,6 @@ class BfieldMesh2D(InputVariant):
     _cdata: Optional[Struct]
 
     @property
-    def rgrid(self) -> unyt.unyt_array:
-        r"""The uniform grid in :math:`R` in which :math:`\mathbf{B}` and
-        :math:`psi` are tabulated.
-        """
-        if self._cdata is not None:
-            return self._cdata.readonly_grid("x", "m", "psi")
-        assert self._file is not None
-        return self._file.read("rgrid")
-
-    @property
-    def zgrid(self) -> unyt.unyt_array:
-        r"""The uniform grid in :math:`z` in which :math:`\mathbf{B}` and
-        :math:`psi` are tabulated.
-        """
-        if self._cdata is not None:
-            return self._cdata.readonly_grid("y", "m", "psi")
-        assert self._file is not None
-        return self._file.read("zgrid")
-
-    @property
     def axisrz(self) -> unyt.unyt_array:
         r"""Magnetic axis :math:`(R, z)` coordinates."""
         if self._cdata is not None:
@@ -84,45 +79,6 @@ class BfieldMesh2D(InputVariant):
         assert self._file is not None
         return self._file.read("psilimits")
 
-    @property
-    def psi(self) -> unyt.unyt_array:
-        """Tabulated values of poloidal flux."""
-        if self._cdata is not None:
-            return self._cdata.readonly_interp("psi", "Wb/rad")
-        assert self._file is not None
-        return self._file.read("psi")
-
-    @property
-    def bphi(self) -> unyt.unyt_array:
-        """Tabulated values of  toroidal component of the magnetic field
-        including any perturbations.
-        """
-        if self._cdata is not None:
-            return self._cdata.readonly_interp("bphi", "T")
-        assert self._file is not None
-        return self._file.read("bphi")
-
-    @property
-    def br(self) -> unyt.unyt_array:
-        r"""Tabulated values of :math:`R` component of the non-equilibrium
-        magnetic field.
-        """
-        if self._cdata is not None:
-            return self._cdata.readonly_interp("br", "T")
-        assert self._file is not None
-        return self._file.read("br")
-
-    @property
-    def bz(self) -> unyt.unyt_array:
-        r"""Tabulated values of :math:`z` component of the non-equilibrium
-        magnetic field.
-        """
-        if self._cdata is not None:
-            return self._cdata.readonly_interp("bz", "T")
-        assert self._file is not None
-        return self._file.read("bz")
-
-    #pylint: disable=too-many-arguments
     def _stage(
             self, rgrid: unyt.unyt_array,
             zgrid: unyt.unyt_array,
@@ -142,25 +98,22 @@ class BfieldMesh2D(InputVariant):
             raise AscotMeltdownError("Could not initialize struct.")
 
     def _save_data(self) -> None:
-        assert self._file is not None
-        for field in [
-            "rgrid", "zgrid", "axisrz", "psilimits", "psi", "bphi", "br", "bz",
-        ]:
-            self._file.write(field, getattr(self, field))
+        # TODO: decide the on-disk format for mesh data (vertices + triangles)
+        raise NotImplementedError(
+            "TODO: BfieldMesh2D cannot be saved to a file yet. Create it with "
+            "save=False or preview=True."
+        )
 
     def export(self) -> dict[str, unyt.unyt_array | np.ndarray | int]:
-        fields = [
-            "rgrid", "zgrid", "axisrz", "psilimits", "psi", "bphi", "br", "bz",
-        ]
-        return {field: getattr(self, field).copy() for field in fields}
+        # TODO: export vertices + triangles once the create method takes a mesh
+        raise NotImplementedError("TODO: BfieldMesh2D.export is not implemented.")
 
     def stage(self) -> None:
         super().stage()
-        self._stage(
-            rgrid=self.rgrid, zgrid=self.zgrid, axisrz=self.axisrz,
-            psilimits=self.psilimits, psi=self.psi, bphi=self.bphi, br=self.br,
-            bz=self.bz,
-            )
+        # TODO: stage from file once _save_data is implemented
+        raise NotImplementedError(
+            "TODO: BfieldMesh2D cannot be staged from a file yet."
+        )
 
     def unstage(self) -> None:
         super().unstage()
@@ -289,6 +242,15 @@ class CreateMixin(TreeMixin):
            well (if provided explicitly). Caution is advised as this invalidates
            the divergence-free quality of the field.
         """
+        if save is None:
+            save = self._treemanager.filename != ""
+        if save and not preview:
+            # TODO: remove once BfieldMesh2D._save_data is implemented.
+            raise NotImplementedError(
+                "TODO: BfieldMesh2D cannot be saved to a file yet. Create it "
+                "with save=False or preview=True."
+            )
+
         with utils.validate_variables() as v:
             rgrid = v.validate("rgrid", rgrid, (-1,), "m")
             zgrid = v.validate("zgrid", zgrid, (-1,), "m")
