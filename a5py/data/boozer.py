@@ -51,7 +51,7 @@ init_fun(
     ctypes.POINTER(Struct),
     *(4 * [ctypes.c_size_t]),
     ctypes.c_int32,
-    *(5 * [ndpointer(ctypes.c_double)]),
+    *(5 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
 )
 
 init_fun("Boozer_free", ctypes.POINTER(Struct))

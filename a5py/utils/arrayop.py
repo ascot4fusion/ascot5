@@ -81,10 +81,11 @@ class VariableValidator:
             return arr
 
         def cast_array(arr: Scalar | ArrayLike) -> np.ndarray | unyt.unyt_array:
+            # C order: the arrays are passed to libascot as flat C arrays
             if isinstance(arr, (int, float, list, tuple)):
-                return np.array(arr, dtype=dtype)
+                return np.array(arr, dtype=dtype, order="C")
             if isinstance(arr, (np.ndarray, unyt.unyt_array)):
-                return arr.astype(dtype)
+                return arr.astype(dtype, order="C")
             raise ValueError(
                 f"Argument '{name}' must be int, float, list, numpy array, or "
                 f"unyt array, not '{type(arr)}'"

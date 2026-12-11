@@ -36,14 +36,14 @@ init_fun(
     ctypes.POINTER(Struct),
     ctypes.c_size_t,
     ctypes.c_size_t,
-    ndpointer(ctypes.c_int32),
-    ndpointer(ctypes.c_int32),
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_int32, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_int32, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
 )
 
 init_fun("MhdStationary_free", ctypes.POINTER(Struct))

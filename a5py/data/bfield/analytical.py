@@ -37,10 +37,10 @@ init_fun(
     "BfieldAnalytical_init",
     ctypes.POINTER(Struct),
     ctypes.c_int32,
-    *(6*[ctypes.c_double]),
-    *(3*[ndpointer(ctypes.c_double)]),
+    *(6 * [ctypes.c_double]),
+    *(3 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("BfieldAnalytical_free", ctypes.POINTER(Struct))
 

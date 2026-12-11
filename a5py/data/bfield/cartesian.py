@@ -27,10 +27,10 @@ class Struct(DataStruct):
 init_fun(
     "BfieldCartesian_init",
     ctypes.POINTER(Struct),
-    *(2*[ctypes.c_double]),
-    *(3*[ndpointer(ctypes.c_double)]),
+    *(2 * [ctypes.c_double]),
+    *(3 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("BfieldCartesian_free", ctypes.POINTER(Struct))
 
