@@ -97,6 +97,8 @@ void BfieldMesh2D_free(BfieldMesh2D *bfield)
 
 void BfieldMesh2D_offload(BfieldMesh2D *bfield)
 {
+    // TODO add bfield->vertices bfield->indices
+
     (void)bfield;
     GPU_MAP_TO_DEVICE(
         bfield->psi, bfield->br, bfield->bphi, bfield->bz,
@@ -111,7 +113,7 @@ bool point_triangle_intersects(real r, real z, const Vertex2D* v1, const Vertex2
 {
     // Maybe save det on the triangle as it is being re calculated constantlly?
     real det = (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
-    real inv_det = 1.0 / fabs(det);
+    real inv_det = 1.0 / det;
 
     // Degenerate triangle
     if (fabs(det) < 1e-14) {
@@ -128,6 +130,12 @@ bool point_triangle_intersects(real r, real z, const Vertex2D* v1, const Vertex2
         && barycentric[1] >= -eps
         && barycentric[2] >= -eps;
 }
+
+/*
+Derivatives: 
+dBx/dr = ((v1->bx - v3->bx) * (v2->z - v3->z) + (v2->bx - v3->bx) * (v3->z - v1->z)) * inv_det;
+dBx/dz = ((v1->bx - v3->bx) * (v3->r - v2->r) + (v2->bx - v3->bx) * (v1->r - v3->r)) * inv_det;
+*/
 
 int point_mesh_intersection(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
 {
@@ -157,7 +165,7 @@ err_t BfieldMesh2D_eval_psi(
     const Vertex2D* v2 = &bfield->vertices[bfield->indices[3 * id + 1]];
     const Vertex2D* v3 = &bfield->vertices[bfield->indices[3 * id + 2]];
 
-    psi[0] = barycentric[0] * v1->psi   + barycentric[1] * v2->psi   + barycentric[2] * v3->psi;
+    psi[0] = barycentric[0] * v1->psi  + barycentric[1] * v2->psi   + barycentric[2] * v3->psi;
 
     return 0;
 }
@@ -176,16 +184,16 @@ err_t BfieldMesh2D_eval_psi_dpsi(
 
     psi_dpsi[0] = barycentric[0] * v1->psi   + barycentric[1] * v2->psi   + barycentric[2] * v3->psi;
 
-    real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
-    real inv_det = 1.0 / fabs(det);
+    real det = (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
+    real inv_det = 1.0 / det;
 
     // Derivatives of psi
-    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
-    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
+    real dpsi_dr = ((v1->psi - v3->psi) * (v2->z - v3->z) + (v2->psi - v3->psi) * (v3->z - v1->z)) * inv_det;
+    real dpsi_dz = ((v1->psi - v3->psi) * (v3->r - v2->r) + (v2->psi - v3->psi) * (v1->r - v3->r)) * inv_det;
 
-    psi_dpsi[1] = dpsi_dz;
+    psi_dpsi[1] = dpsi_dr;
     psi_dpsi[2] = 0;
-    psi_dpsi[3] = dpsi_dr;
+    psi_dpsi[3] = dpsi_dz;
 
     return 0;
 }
@@ -207,13 +215,12 @@ err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
     b[2] = barycentric[0] * v1->bz   + barycentric[1] * v2->bz   + barycentric[2] * v3->bz;
 
     // Triangle determinant
-    // TODO: make sense of this code!!
-    real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
-    real inv_det = 1.0 / fabs(det);
+    real det = (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
+    real inv_det = 1.0 / det;
 
     // Derivatives of psi
-    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
-    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
+    real dpsi_dr = ((v1->psi - v3->psi) * (v2->z - v3->z) + (v2->psi - v3->psi) * (v3->z - v1->z)) * inv_det;
+    real dpsi_dz = ((v1->psi - v3->psi) * (v3->r - v2->r) + (v2->psi - v3->psi) * (v1->r - v3->r)) * inv_det;
 
     // Poloidal magnetic field correction
     b[0] -= dpsi_dz / r;
@@ -238,43 +245,38 @@ err_t BfieldMesh2D_eval_b_db(
     b_db[1] = barycentric[0] * v1->bphi + barycentric[1] * v2->bphi + barycentric[2] * v3->bphi;
     b_db[2] = barycentric[0] * v1->bz   + barycentric[1] * v2->bz   + barycentric[2] * v3->bz;
 
-    real det = (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
-    real inv_det = 1.0 / fabs(det);
+    real det = (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
+    real inv_det = 1.0 / det;
 
     // Derivatives of br
-    real dbr_dr = (v1->br * (v2->z - v3->z) + v2->br * (v3->z - v1->z) + v3->br * (v1->z - v2->z)) * inv_det;
-    real dbr_dz = (v1->br * (v3->r - v2->r) + v2->br * (v1->r - v3->r) + v3->br * (v2->r - v1->r)) * inv_det;
+    real dbr_dr = ((v1->br - v3->br) * (v2->z - v3->z) + (v2->br - v3->br) * (v3->z - v1->z)) * inv_det;
+    real dbr_dz = ((v1->br - v3->br) * (v3->r - v2->r) + (v2->br - v3->br) * (v1->r - v3->r)) * inv_det;
 
     // Derivatives of bphi
-    real dbphi_dr = (v1->bphi * (v2->z - v3->z) + v2->bphi * (v3->z - v1->z) + v3->bphi * (v1->z - v2->z)) * inv_det;
-    real dbphi_dz = (v1->bphi * (v3->r - v2->r) + v2->bphi * (v1->r - v3->r) + v3->bphi * (v2->r - v1->r)) * inv_det;
+    real dbphi_dr = ((v1->bphi - v3->bphi) * (v2->z - v3->z) + (v2->bphi - v3->bphi) * (v3->z - v1->z)) * inv_det;
+    real dbphi_dz = ((v1->bphi - v3->bphi) * (v3->r - v2->r) + (v2->bphi - v3->bphi) * (v1->r - v3->r)) * inv_det;
 
     // Derivatives of bz
-    real dbz_dr = (v1->bz * (v2->z - v3->z) + v2->bz * (v3->z - v1->z) + v3->bz * (v1->z - v2->z)) * inv_det;
-    real dbz_dz = (v1->bz * (v3->r - v2->r) + v2->bz * (v1->r - v3->r) + v3->bz * (v2->r - v1->r)) * inv_det;
+    real dbz_dr = ((v1->bz - v3->bz) * (v2->z - v3->z) + (v2->bz - v3->bz) * (v3->z - v1->z)) * inv_det;
+    real dbz_dz = ((v1->bz - v3->bz) * (v3->r - v2->r) + (v2->bz - v3->bz) * (v1->r - v3->r)) * inv_det;
 
     // Derivatives of psi
-    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
-    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
+    real dpsi_dr = ((v1->psi - v3->psi) * (v2->z - v3->z) + (v2->psi - v3->psi) * (v3->z - v1->z)) * inv_det;
+    real dpsi_dz = ((v1->psi - v3->psi) * (v3->r - v2->r) + (v2->psi - v3->psi) * (v1->r - v3->r)) * inv_det;
 
-    // Poloidal magnetic field correction
     b_db[0] -= dpsi_dz / r;
-    b_db[2] += dpsi_dr / r;
-
-    // Derivatives with respect to R
     b_db[3] = dbr_dr + dpsi_dz / (r * r);
-    b_db[6] = dbphi_dr;
+    b_db[5] = dbr_dz;
+    b_db[2] += dpsi_dr / r;
     b_db[9] = dbz_dr - dpsi_dr / (r * r);
+    b_db[11] = dbz_dz;
 
-    // Derivatives with respect to phi (axisymmetric)
+    b_db[6] = dbphi_dr;
+    b_db[8] = dbphi_dz;
+
     b_db[4] = 0;
     b_db[7] = 0;
     b_db[10] = 0;
-
-    // Derivatives with respect to Z
-    b_db[5] = dbr_dz;
-    b_db[8] = dbphi_dz;
-    b_db[11] = dbz_dz;
 
     return 0;
 }

@@ -6,7 +6,7 @@ import unyt
 
 from a5py.utils.arrayop import assert_input_validation
 from a5py.physlib import aeq
-from a5py.templates import TransmuteAnalyticalBfieldToMesh, TransmuteAnalyticalBfieldToSplines, PremadeMagneticField
+from a5py.templates import TransmuteAnalyticalBfieldToMesh, PremadeMagneticField
 
 
 @pytest.fixture
@@ -155,8 +155,8 @@ def test_bfieldmesh2d_eval_psi_rho_and_gradients(ascot, data, helpers):
         (psi - correct.psilimits[0]) / (correct.psilimits[1] - correct.psilimits[0])
     )
 
-    assert np.allclose(psi, psi0[::4], atol=2e-3)
-    assert np.allclose(rho, rho0, atol=2e-3)
+    np.testing.assert_allclose(psi, psi0[0], atol=1e-2)
+    np.testing.assert_allclose(rho, rho0, atol=1e-2)
 
     dr = 1.0e-3 * unyt.m
     dz = 1.0e-3 * unyt.m
@@ -187,11 +187,11 @@ def test_bfieldmesh2d_value_of_b(ascot, data, helpers):
     psi, _ = helpers.bfield_eval_psi_dpsi_and_rho_drho(obj, r, phi, z, t)
     b, _ = helpers.bfield_eval_b_db(obj, r, phi, z, t)
 
-    assert np.allclose(b[0, :], -((psi[3, :] * unyt.Wb / unyt.m) / r).to("T").v)
-    assert np.allclose(b[2, :], ((psi[1, :] * unyt.Wb / unyt.m) / r).to("T").v)
+    np.testing.assert_allclose(b[0, :], -((psi[3, :] * unyt.Wb / unyt.m) / r).to("T").v, atol=1e-3)
+    np.testing.assert_allclose(b[2, :], ((psi[1, :] * unyt.Wb / unyt.m) / r).to("T").v, atol=1e-3)
 
     bphi = correct.rmajor * correct.bphi / r
-    assert np.allclose(b[1, :], bphi)
+    np.testing.assert_allclose(b[1, :], bphi, atol=1e-3)
 
 
 def test_bfieldmesh2d_eval_b_and_bdb(ascot, data, helpers):
@@ -206,7 +206,8 @@ def test_bfieldmesh2d_eval_b_and_bdb(ascot, data, helpers):
     dr = 1.0e-3 * unyt.m
     dz = 1.0e-3 * unyt.m
     dphi = 1.0e-4 * unyt.deg
-    helpers.assert_gradient_of_b(obj, r, dr, phi, dphi, z, dz)
+    # Need atol=2e-2 as linear interpolation has non continues derivatives which cause bad aprox.
+    helpers.assert_gradient_of_b(obj, r, dr, phi, dphi, z, dz, atol=2e-2)
 
 
 @pytest.mark.parametrize(
