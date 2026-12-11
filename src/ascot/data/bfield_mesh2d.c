@@ -322,16 +322,17 @@ err_t BfieldMesh2D_eval_psi_dpsi(
     psi_dpsi[0] = barycentric[0] * v1->psi + barycentric[1] * v2->psi +
                   barycentric[2] * v3->psi;
 
+    // Triangle determinant
     real det =
-        (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
+        (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
     real inv_det = 1.0 / det;
 
     // Derivatives of psi
-    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) +
-                    v3->psi * (v1->z - v2->z)) *
+    real dpsi_dr = ((v1->psi - v3->psi) * (v2->z - v3->z) +
+                    (v2->psi - v3->psi) * (v3->z - v1->z)) *
                    inv_det;
-    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) +
-                    v3->psi * (v2->r - v1->r)) *
+    real dpsi_dz = ((v1->psi - v3->psi) * (v3->r - v2->r) +
+                    (v2->psi - v3->psi) * (v1->r - v3->r)) *
                    inv_det;
 
     psi_dpsi[1] = dpsi_dr;
@@ -361,17 +362,16 @@ err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
            barycentric[2] * v3->bz;
 
     // Triangle determinant
-    // TODO: make sense of this code!!
     real det =
-        (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
+        (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
     real inv_det = 1.0 / det;
 
     // Derivatives of psi
-    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) +
-                    v3->psi * (v1->z - v2->z)) *
+    real dpsi_dr = ((v1->psi - v3->psi) * (v2->z - v3->z) +
+                    (v2->psi - v3->psi) * (v3->z - v1->z)) *
                    inv_det;
-    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) +
-                    v3->psi * (v2->r - v1->r)) *
+    real dpsi_dz = ((v1->psi - v3->psi) * (v3->r - v2->r) +
+                    (v2->psi - v3->psi) * (v1->r - v3->r)) *
                    inv_det;
 
     // Poloidal magnetic field correction
@@ -401,39 +401,39 @@ err_t BfieldMesh2D_eval_b_db(
               barycentric[2] * v3->bz;
 
     real det =
-        (v2->r - v1->r) * (v3->z - v1->z) - (v3->r - v1->r) * (v2->z - v1->z);
+        (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
     real inv_det = 1.0 / det;
 
     // Derivatives of br
-    real dbr_dr = (v1->br * (v2->z - v3->z) + v2->br * (v3->z - v1->z) +
-                   v3->br * (v1->z - v2->z)) *
+    real dbr_dr = ((v1->br - v3->br) * (v2->z - v3->z) +
+                   (v2->br - v3->br) * (v3->z - v1->z)) *
                   inv_det;
-    real dbr_dz = (v1->br * (v3->r - v2->r) + v2->br * (v1->r - v3->r) +
-                   v3->br * (v2->r - v1->r)) *
+    real dbr_dz = ((v1->br - v3->br) * (v3->r - v2->r) +
+                   (v2->br - v3->br) * (v1->r - v3->r)) *
                   inv_det;
 
     // Derivatives of bphi
-    real dbphi_dr = (v1->bphi * (v2->z - v3->z) + v2->bphi * (v3->z - v1->z) +
-                     v3->bphi * (v1->z - v2->z)) *
+    real dbphi_dr = ((v1->bphi - v3->bphi) * (v2->z - v3->z) +
+                     (v2->bphi - v3->bphi) * (v3->z - v1->z)) *
                     inv_det;
-    real dbphi_dz = (v1->bphi * (v3->r - v2->r) + v2->bphi * (v1->r - v3->r) +
-                     v3->bphi * (v2->r - v1->r)) *
+    real dbphi_dz = ((v1->bphi - v3->bphi) * (v3->r - v2->r) +
+                     (v2->bphi - v3->bphi) * (v1->r - v3->r)) *
                     inv_det;
 
     // Derivatives of bz
-    real dbz_dr = (v1->bz * (v2->z - v3->z) + v2->bz * (v3->z - v1->z) +
-                   v3->bz * (v1->z - v2->z)) *
+    real dbz_dr = ((v1->bz - v3->bz) * (v2->z - v3->z) +
+                   (v2->bz - v3->bz) * (v3->z - v1->z)) *
                   inv_det;
-    real dbz_dz = (v1->bz * (v3->r - v2->r) + v2->bz * (v1->r - v3->r) +
-                   v3->bz * (v2->r - v1->r)) *
+    real dbz_dz = ((v1->bz - v3->bz) * (v3->r - v2->r) +
+                   (v2->bz - v3->bz) * (v1->r - v3->r)) *
                   inv_det;
 
     // Derivatives of psi
-    real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) +
-                    v3->psi * (v1->z - v2->z)) *
+    real dpsi_dr = ((v1->psi - v3->psi) * (v2->z - v3->z) +
+                    (v2->psi - v3->psi) * (v3->z - v1->z)) *
                    inv_det;
-    real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) +
-                    v3->psi * (v2->r - v1->r)) *
+    real dpsi_dz = ((v1->psi - v3->psi) * (v3->r - v2->r) +
+                    (v2->psi - v3->psi) * (v1->r - v3->r)) *
                    inv_det;
 
     b_db[0] -= dpsi_dz / r;
