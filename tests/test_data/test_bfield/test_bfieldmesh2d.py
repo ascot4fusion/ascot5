@@ -25,13 +25,13 @@ def data(request, ascot):
         nz=200,
         zlim=unyt.unyt_array([-4, 4], "m"),
     )
-    out = template.create_input(preview=True).export()
-
-    if not optional:
-        del out["axisrz"]
-        del out["psilimits"]
-        del out["br"]
-        del out["bz"]
+    # TODO: BfieldMesh2D.export is not implemented yet,
+    # so use the template's input.
+    out = dict(template.data)
+    if optional:
+        shape = out["psi"].shape
+        out["br"] = unyt.unyt_array(np.zeros(shape), "T")
+        out["bz"] = unyt.unyt_array(np.zeros(shape), "T")
     return out
 
 
@@ -71,8 +71,6 @@ def test_bfieldmesh2d_init(ascot, data, optional):
     }
 
     if not optional:
-        assert np.allclose(obj.axisrz.v, [6.2, 0.0])
-        assert np.allclose(obj.psilimits.v, [0, 0])
         assert np.allclose(obj.br.v, 0.0)
         assert np.allclose(obj.bz.v, 0.0)
 

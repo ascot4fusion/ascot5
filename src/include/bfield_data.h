@@ -77,9 +77,20 @@ typedef struct
     real coefficients[13];
 } BfieldAnalytical;
 
+/** Index type for mesh vertices and triangles. */
+typedef unsigned int mesh_index_t;
+
+/** Marks a missing index, e.g. no neighbour across a boundary edge. */
+#define MESH_INDEX_NONE ((mesh_index_t)(-1))
+
+/**
+ * Mesh vertex: its position and the field values tabulated at it.
+ */
 typedef struct Vertex2D {
-    real r, z;
-    real psi, br, bz, bphi
+    real r, z;   /**< Vertex (R, z) coordinates [m].                       */
+    real psi;    /**< Poloidal flux [Wb/rad].                              */
+    real br, bz; /**< R and z components of B [T].                         */
+    real bphi;   /**< phi component of B [T].                              */
 } Vertex2D;
 
 
@@ -111,19 +122,19 @@ typedef struct
 
 /**
  * Mesh-interpolated 2D magnetic field data.
+ *
+ * Triangle indices are in counter-clockwise order and
+ * `neighbors[3 * tri + k]` is opposite of `indices[3 * tri + k]`
  */
 typedef struct
 {
     real axisrz[2];    /**< Magnetic axis (R, z) coordinates [m].             */
     real psilimits[2]; /**< Poloidal flux at axis and separatrix [Wb/rad].    */
-    Vertex2D* vertices;
-    unsigned int* indices;
-    unsigned int vertex_count;
-    unsigned int triangle_count;
-    Spline2D psi;      /**< Poloidal flux spline-interpolant [Wb/rad].        */
-    Spline2D br;       /**< Spline-interpolant for R component of B [T].      */
-    Spline2D bz;       /**< Spline-interpolant for z component of B [T].      */
-    Spline2D bphi;     /**< Spline-interpolant for phi component of B [T].    */
+    Vertex2D *vertices;      /**< Mesh vertices and field values.      */
+    mesh_index_t *indices;   /**< Vertex indices, 3 per triangle.      */
+    mesh_index_t *neighbors; /**< Neighbour triangles, 3 per triangle. */
+    size_t vertex_count;     /**< Number of vertices.                  */
+    size_t triangle_count;   /**< Number of triangles.                 */
 } BfieldMesh2D;
 
 
