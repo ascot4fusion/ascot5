@@ -118,6 +118,7 @@ typedef struct
     real psilimits[2]; /**< Poloidal flux at axis and separatrix [Wb/rad].    */
     Vertex2D* vertices;
     unsigned int* indices;
+    unsigned int vertex_count;
     unsigned int triangle_count;
     Spline2D psi;      /**< Poloidal flux spline-interpolant [Wb/rad].        */
     Spline2D br;       /**< Spline-interpolant for R component of B [T].      */

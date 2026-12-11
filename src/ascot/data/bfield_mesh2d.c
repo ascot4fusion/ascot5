@@ -31,8 +31,9 @@ int BfieldMesh2D_init(
         &bfield->bz, nr, nz, NATURALBC, NATURALBC, rlim, zlim, bz);
     err += Spline2D_init(
         &bfield->bphi, nr, nz, NATURALBC, NATURALBC, rlim, zlim, bphi);
-        
-    bfield->vertices = xmalloc(&err, nr * nz * sizeof(Vertex2D));
+    
+    bfield->vertex_count = nr * nz;
+    bfield->vertices = xmalloc(&err, bfield->vertex_count * sizeof(Vertex2D));
     for (size_t r = 0; r < nr; r++) {
         for (size_t z = 0; z < nz; z++) {
             real tr = (real)r / (nr - 1);
@@ -97,10 +98,10 @@ void BfieldMesh2D_free(BfieldMesh2D *bfield)
 
 void BfieldMesh2D_offload(BfieldMesh2D *bfield)
 {
-    // TODO add bfield->vertices bfield->indices
-
     (void)bfield;
     GPU_MAP_TO_DEVICE(
+        bfield->vertex_count, bfield->triangle_count,
+        bfield->vertices[0:bfield->vertex_count], bfield->indices[0:bfield->triangle_count * 3],
         bfield->psi, bfield->br, bfield->bphi, bfield->bz,
         bfield->psi.c [0:bfield->psi.nx * bfield->psi.ny * NSIZE_COMP2D],
         bfield->br.c [0:bfield->br.nx * bfield->br.ny * NSIZE_COMP2D],
