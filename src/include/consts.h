@@ -11,7 +11,7 @@
 #define CONST_PI 3.1415926535897932384626
 
 /** 2*pi. */
-#define CONST_2PI 6.2831853071795862319959
+#define CONST_2PI 6.2831853071795864769252867665590057683943387987502
 
 /** sqrt(pi). */
 #define CONST_SQRTPI 1.7724538509055160272982
@@ -20,30 +20,30 @@
 #define CONST_C 299792458.0
 
 /** Speed of light squared [m^2/s^2]. */
-#define CONST_C2 89875517873681760.0
+#define CONST_C2 89875517873681764.0
 
 /** Atomic mass unit in kilograms [kg]. */
-#define CONST_U 1.660538921e-27
+#define CONST_U 1.66053906892e-27
 
 /** Elementary charge [C]. */
-#define CONST_E 1.602176565e-19
+#define CONST_E 1.602176634e-19
 
 /** Boltzmann constant [J/K]. */
-#define CONST_KB 1.3807e-23
+#define CONST_KB 1.380649e-23
 
 /** Electron mass [kg]. */
-#define CONST_M_E 9.1094e-31
+#define CONST_M_E 9.1093837139e-31
 
 /** Proton mass [kg]. */
-#define CONST_M_P 1.673e-27
+#define CONST_M_P 1.67262192595e-27
 
 /** Electric constant [m^-3*kg^-1*s^4*A^2]. */
-#define CONST_E0 8.8542e-12
+#define CONST_E0 8.8541878188e-12
 
 /** Reduced Planck constant [m^2*kg/s]. */
-#define CONST_HBAR 1.0546e-34
+#define CONST_HBAR 1.0545718176461564e-34
 
 /** Magnetic constant [kg*m*s^-2*A^-2]. */
-#define CONST_MU0 1.25663706212e-6
+#define CONST_MU0 1.25663706127e-6
 
 #endif
