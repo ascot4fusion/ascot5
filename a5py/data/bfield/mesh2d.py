@@ -1,6 +1,7 @@
-"""Defines :class:`bfield2d` axisymmetric magnetic field input class and the
-corresponding factory method.
+"""Defines :class:`BfieldMesh2D` axisymmetric magnetic field input class and
+the corresponding factory method.
 """
+
 import ctypes
 from typing import Optional
 
@@ -46,20 +47,22 @@ class Struct(DataStruct):
         ("triangle_count", ctypes.c_size_t),
     ]
 
+
+
 init_fun(
     "BfieldMesh2D_init",
     ctypes.POINTER(Struct),
-    *(2*[ctypes.c_size_t]),
-    *(8*[ndpointer(ctypes.c_double)]),
+    *(2 * [ctypes.c_size_t]),
+    *(8 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("BfieldMesh2D_free", ctypes.POINTER(Struct))
 
 
 @Leaf.register
 class BfieldMesh2D(InputVariant):
-    """Axisymmetric tokamak field interpolated with splines."""
+    """Axisymmetric tokamak field interpolated linearly on a triangle mesh."""
 
     _cdata: Optional[Struct]
 
@@ -79,6 +82,7 @@ class BfieldMesh2D(InputVariant):
         assert self._file is not None
         return self._file.read("psilimits")
 
+    #pylint: disable=too-many-arguments
     def _stage(
             self, rgrid: unyt.unyt_array,
             zgrid: unyt.unyt_array,
@@ -126,29 +130,27 @@ class BfieldMesh2D(InputVariant):
 class CreateMixin(TreeMixin):
     """Provides the factory method."""
 
-    #pylint: disable=protected-access, too-many-arguments, too-many-locals
+    # pylint: disable=protected-access, too-many-arguments, too-many-locals
     def create_bfieldmesh2d(
-            self,
-            rgrid: utils.ArrayLike,
-            zgrid: utils.ArrayLike,
-            psi: utils.ArrayLike,
-            bphi: utils.ArrayLike,
-            br: Optional[utils.ArrayLike]=None,
-            bz: Optional[utils.ArrayLike]=None,
-            axisrz: Optional[utils.ArrayLike]=None,
-            psilimits: Optional[utils.ArrayLike]=None,
-            note: Optional[str]=None,
-            activate: bool=False,
-            preview: bool=False,
-            save: Optional[bool]=None,
-            ) -> BfieldMesh2D:
-        r"""Create axisymmetric tokamak field that is interpolated with splines.
+        self,
+        rgrid: utils.ArrayLike,
+        zgrid: utils.ArrayLike,
+        psi: utils.ArrayLike,
+        bphi: utils.ArrayLike,
+        axisrz: utils.ArrayLike,
+        psilimits: utils.ArrayLike,
+        br: Optional[utils.ArrayLike] = None,
+        bz: Optional[utils.ArrayLike] = None,
+        note: Optional[str] = None,
+        activate: bool = False,
+        preview: bool = False,
+        save: Optional[bool] = None,
+    ) -> BfieldMesh2D:
+        r"""Create axisymmetric tokamak field that is interpolated linearly on a
+        triangle mesh.
 
         This method creates a field that is suitable for simulations where
-        toroidal ripple or other 3D perturbations are not relevant [1]_. Using
-        this input instead of it's 3D counterpart
-        (:class:`.BfieldSpline3D`) makes the simulations *much* faster, so using this
-        input whenever applicable is strongly recommended.
+        toroidal ripple or other 3D perturbations are not relevant [1]_.
 
         Parameters
         ----------
@@ -162,6 +164,13 @@ class CreateMixin(TreeMixin):
             Tabulated values of poloidal flux.
         bphi : array_like (nr,nz)
             Tabulated values of  toroidal component of the magnetic field.
+        axisrz : array_like (2,)
+            Magnetic axis :math:`(R,z)` coordinates.
+        psilimits : array_like (2,)
+            Poloidal flux values on the magnetic axis and on the separatrix.
+
+            These normalize ``psi`` to :math:`\rho`, so they must be consistent
+            with ``psi``.
         br : array_like (nr,nz), *optional*
             Tabulated values of :math:`R` component of the non-equilibrium
             magnetic field.
@@ -172,19 +181,6 @@ class CreateMixin(TreeMixin):
             magnetic field.
 
             In most cases this should not be set, see the notes below.
-        axisrz : array_like (2,), *optional*
-            Magnetic axis :math:`(R,z)` coordinates.
-
-            The recommendation is not to set this variable in which case the
-            location of the axis is interpolated internally. If the
-            interpolation fails (which can happen when e.g.the data covers the
-            PF coil positions), this can be used to set the correct location.
-        psilimits : array_like (2,), *optional*
-            Poloidal flux values on the magnetic axis and on the separatrix.
-
-            By default the inner limit is interpolated internally using the
-            ``axisrz`` position. The outer limit is assumed to be
-            :math:`\psi=0`.
         note : str, *optional*
             A short note to document this data.
 
@@ -208,16 +204,17 @@ class CreateMixin(TreeMixin):
         Notes
         -----
         The input consists of poloidal flux psi (COCOS3) and the toroidal
-        magnetic field defined in uniform :math:`(R,z)` grid. During the
-        simulation, the values are interpolated using bicubic splines:
+        magnetic field defined in uniform :math:`(R,z)` grid. Each grid cell is
+        split into two triangles, and during the simulation the values are
+        interpolated linearly within the triangle that contains the query
+        point:
 
         .. math::
 
-            f(x, y) = \sum_{i=0}^{3} \sum_{j=0}^{3} \
-                a_{ij} (x - x_0)^i (y - y_0)^j
+            f(R, z) = \sum_{i=1}^{3} \lambda_i f_i
 
-        where the coefficients :math:`a_{ij}` are calculated at the start of the
-        simulation.
+        where :math:`f_i` are the values at the triangle's vertices and
+        :math:`\lambda_i` are the barycentric coordinates of the point.
 
         The magnetic field vector is evaluated as the sum of the explicitly
         given values of :math:`\mathbf{B}` and the contribution from the
@@ -239,7 +236,7 @@ class CreateMixin(TreeMixin):
            can be used instead. Doing so requires that ``psi`` is scaled down to
            insignificant value so that :math:`B_\theta` can be provided
            explicitly via ``br`` and ``bz``. Remember to scale ``psilimits`` as
-           well (if provided explicitly). Caution is advised as this invalidates
+           well. Caution is advised as this invalidates
            the divergence-free quality of the field.
         """
         if save is None:
@@ -266,16 +263,9 @@ class CreateMixin(TreeMixin):
                 "bz", bz, (nr, nz), "T", default=np.full((nr, nz), 0.0)
                 )
 
-        interpolated_psi = unyt.unyt_array(0.0, "Wb/rad")
-        interpolated_axisrz = unyt.unyt_array([6.2, 0], "m")
         with utils.validate_variables() as v:
-            axisrz = v.validate(
-                "axisrz", axisrz, (2,), "m", default=interpolated_axisrz.v
-                )
-            psilimits = v.validate(
-                "psilimits", psilimits, (2,), "Wb/rad",
-                default=np.array([interpolated_psi.v, 0.0]),
-                )
+            axisrz = v.validate("axisrz", axisrz, (2,), "m")
+            psilimits = v.validate("psilimits", psilimits, (2,), "Wb/rad")
 
         for abscissa in ["rgrid", "zgrid"]:
             utils.validate_abscissa(locals()[abscissa], abscissa)
