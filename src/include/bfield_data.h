@@ -77,9 +77,14 @@ typedef struct
     real coefficients[13];
 } BfieldAnalytical;
 
+/**
+ * Mesh vertex: its position and the field values tabulated at it.
+ */
 typedef struct Vertex2D {
-    real r, z;
-    real psi, br, bz, bphi
+    real r, z;   /**< Vertex (R, z) coordinates [m].                       */
+    real psi;    /**< Poloidal flux [Wb/rad].                              */
+    real br, bz; /**< R and z components of B [T].                         */
+    real bphi;   /**< phi component of B [T].                              */
 } Vertex2D;
 
 

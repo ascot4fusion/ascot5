@@ -183,9 +183,9 @@ err_t BfieldMesh2D_eval_psi_dpsi(
     real dpsi_dr = (v1->psi * (v2->z - v3->z) + v2->psi * (v3->z - v1->z) + v3->psi * (v1->z - v2->z)) * inv_det;
     real dpsi_dz = (v1->psi * (v3->r - v2->r) + v2->psi * (v1->r - v3->r) + v3->psi * (v2->r - v1->r)) * inv_det;
 
-    psi_dpsi[1] = dpsi_dz;
+    psi_dpsi[1] = dpsi_dr;
     psi_dpsi[2] = 0;
-    psi_dpsi[3] = dpsi_dr;
+    psi_dpsi[3] = dpsi_dz;
 
     return 0;
 }
