@@ -223,14 +223,14 @@ void step_gc_cashkarp(
                     {
                         real rk1[3] = {
                             k1[0] * h[i], k1[1] * h[i], k1[2] * h[i]};
-                        real yerr = rk5[0] * rk5[0] + rk4[0] * rk4[0] -
-                                    2 * rk5[0] * rk4[0] * cos(rk5[1] - rk4[1]) +
-                                    (rk5[2] - rk4[2]) * (rk5[2] - rk4[2]);
-                        real ytol =
-                            yprev[0] * yprev[0] + rk1[0] * rk1[0] -
-                            2 * yprev[0] * rk1[0] * cos(yprev[1] - rk1[1]) +
-                            (yprev[2] - rk1[2]) * (yprev[2] - rk1[2]) +
-                            DBL_EPSILON;
+                        real yerr = math_sq(rk5[0] - rk4[0]) +
+                                    4 * rk5[0] * rk4[0] *
+                                        math_sq(sin((rk5[1] - rk4[1]) / 2)) +
+                                    math_sq(rk5[2] - rk4[2]);
+                        real ytol = math_sq(yprev[0] - rk1[0]) +
+                                    4 * yprev[0] * rk1[0] *
+                                        math_sq(sin((yprev[1] - rk1[1]) / 2)) +
+                                    math_sq(yprev[2] - rk1[2]) + DBL_EPSILON;
                         err = fmax(err, sqrt(yerr / ytol));
                     }
                 }
@@ -586,14 +586,14 @@ void step_gc_cashkarp_mhd(
                     {
                         real rk1[3] = {
                             k1[0] * h[i], k1[1] * h[i], k1[2] * h[i]};
-                        real yerr = rk5[0] * rk5[0] + rk4[0] * rk4[0] -
-                                    2 * rk5[0] * rk4[0] * cos(rk5[1] - rk4[1]) +
-                                    (rk5[2] - rk4[2]) * (rk5[2] - rk4[2]);
-                        real ytol =
-                            yprev[0] * yprev[0] + rk1[0] * rk1[0] -
-                            2 * yprev[0] * rk1[0] * cos(yprev[1] - rk1[1]) +
-                            (yprev[2] - rk1[2]) * (yprev[2] - rk1[2]) +
-                            DBL_EPSILON;
+                        real yerr = math_sq(rk5[0] - rk4[0]) +
+                                    4 * rk5[0] * rk4[0] *
+                                        math_sq(sin((rk5[1] - rk4[1]) / 2)) +
+                                    math_sq(rk5[2] - rk4[2]);
+                        real ytol = math_sq(yprev[0] - rk1[0]) +
+                                    4 * yprev[0] * rk1[0] *
+                                        math_sq(sin((yprev[1] - rk1[1]) / 2)) +
+                                    math_sq(yprev[2] - rk1[2]) + DBL_EPSILON;
                         err = fmax(err, sqrt(yerr / ytol));
                     }
                 }

@@ -286,6 +286,16 @@ DECLARE_TARGET
 static inline int math_iabs(int x) { return x < 0 ? -x : x; }
 DECLARE_TARGET_END
 
+/**
+ * Return square of a real number.
+ *
+ * @param x Real number.
+ * @return x * x.
+ */
+DECLARE_TARGET
+static inline real math_sq(real x) { return x * x; }
+DECLARE_TARGET_END
+
 GPU_DECLARE_TARGET_SIMD
 /**
  * Convert field vector and Jacobian from cylindrical to cartesian coordinates.
