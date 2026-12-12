@@ -246,9 +246,9 @@ void mccc_gc_milstein(
                 p->dbrdz[i] = B_dB[5];
 
                 p->bphi[i] = B_dB[1];
-                p->dbphidr[i] = B_dB[4];
-                p->dbphidphi[i] = B_dB[5];
-                p->dbphidz[i] = B_dB[6];
+                p->dbphidr[i] = B_dB[6];
+                p->dbphidphi[i] = B_dB[7];
+                p->dbphidz[i] = B_dB[8];
 
                 p->bz[i] = B_dB[2];
                 p->dbzdr[i] = B_dB[9];
@@ -257,7 +257,7 @@ void mccc_gc_milstein(
 
                 p->rho[i] = rho[0];
 
-                Bnorm = math_normc(B_dB[0], B_dB[1], B_dB[1]);
+                Bnorm = math_normc(B_dB[0], B_dB[1], B_dB[2]);
 
                 p->r[i] = Xout_rpz[0];
                 p->z[i] = Xout_rpz[2];
