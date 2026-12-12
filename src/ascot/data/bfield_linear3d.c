@@ -67,8 +67,8 @@ err_t BfieldLinear3D_eval_psi_dpsi(
     real psi_dpsi[4], real r, real z, BfieldLinear3D *bfield)
 {
     err_t err = 0;
-    real psi_dpsi_temp[3];
-    int interperr = Linear2D_eval_f_df(psi_dpsi_temp, &bfield->psi, r, z);
+    real psi_dpsi_temp[6];
+    int interperr = Linear2D_eval_f_ddf(psi_dpsi_temp, &bfield->psi, r, z);
     psi_dpsi[0] = psi_dpsi_temp[0];
     psi_dpsi[1] = psi_dpsi_temp[1];
     psi_dpsi[2] = 0;
@@ -92,8 +92,8 @@ err_t BfieldLinear3D_eval_b(
     err = ERROR_CHECK(
         err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_BFIELD_LINEAR3D_C);
 
-    real psi_dpsi[3];
-    interperr = Linear2D_eval_f_df(psi_dpsi, &bfield->psi, r, z);
+    real psi_dpsi[6];
+    interperr = Linear2D_eval_f_ddf(psi_dpsi, &bfield->psi, r, z);
     b[0] -= psi_dpsi[2] / r;
     b[2] += psi_dpsi[1] / r;
 

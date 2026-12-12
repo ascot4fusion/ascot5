@@ -361,23 +361,6 @@ int Linear2D_eval_f_ddf(real f_ddf[6], Linear2D *linear, real x, real y)
     return 0;
 }
 
-int Linear2D_eval_f_df(real f_df[3], Linear2D *linear, real x, real y)
-{
-    real f_ddf[6];
-    // The ddf version does very little extra work
-    int err = Linear2D_eval_f_ddf(f_ddf, linear, x, y);
-    if (err)
-    {
-        return err;
-    }
-
-    f_df[0] = f_ddf[0];
-    f_df[1] = f_ddf[1];
-    f_df[2] = f_ddf[2];
-
-    return 0;
-}
-
 int Linear3D_eval_f_df(real f_df[4], Linear3D *linear, real x, real y, real z)
 {
     real c000, c100, c001, c101, c010, c110, c011, c111;
