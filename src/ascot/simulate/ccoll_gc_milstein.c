@@ -261,6 +261,7 @@ void mccc_gc_milstein(
 
                 p->r[i] = Xout_rpz[0];
                 p->z[i] = Xout_rpz[2];
+                p->mu[i] = physlib_gc_mu(p->mass, pout, xiout, Bnorm);
                 p->ppar[i] = physlib_gc_ppar(pout, xiout);
 
                 /* Evaluate phi and theta angles so that they are cumulative */
