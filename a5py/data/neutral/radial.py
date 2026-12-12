@@ -34,8 +34,8 @@ init_fun(
     ctypes.POINTER(Struct),
     ctypes.c_size_t,
     ctypes.c_size_t,
-    *(2 * [ndpointer(ctypes.c_int32)]),
-    *(3 * [ndpointer(ctypes.c_double)]),
+    *(2 * [ndpointer(ctypes.c_int32, flags="C_CONTIGUOUS")]),
+    *(3 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
 )
 
 init_fun("NeutralRadial_free", ctypes.POINTER(Struct))

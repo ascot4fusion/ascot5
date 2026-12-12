@@ -34,10 +34,10 @@ class Struct(DataStruct):
 init_fun(
     "BfieldStellarator_init",
     ctypes.POINTER(Struct),
-    *(7*[ctypes.c_size_t]),
-    *(14*[ndpointer(ctypes.c_double)]),
+    *(7 * [ctypes.c_size_t]),
+    *(14 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("BfieldStellarator_free", ctypes.POINTER(Struct))
 

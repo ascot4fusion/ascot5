@@ -33,10 +33,10 @@ class Struct(DataStruct):
 init_fun(
     "BfieldSpline3D_init",
     ctypes.POINTER(Struct),
-    *(5*[ctypes.c_size_t]),
-    *(11*[ndpointer(ctypes.c_double)]),
+    *(5 * [ctypes.c_size_t]),
+    *(11 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("BfieldSpline3D_free", ctypes.POINTER(Struct))
 
