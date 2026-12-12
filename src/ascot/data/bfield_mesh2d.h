@@ -108,8 +108,8 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * Evaluate magnetic field vector and its derivatives.
  *
  * @param b_db Evaluated magnetic field vector and its derivatives [T].
- *        Layout: [br, bphi, bz, dbr/dr, dbr/dphi, dbrdz, dbphi/dr, dbphi/dphi,
- *        dbphi/dz, dbz/dr, dbz/dphi, dbz/dz].
+ *        Layout: [br, bphi, bz, dbr/dr, dbr/dphi, dbr/dz, dbphi/dr,
+ *        dbphi/dphi, dbphi/dz, dbz/dr, dbz/dphi, dbz/dz].
  * @param r R coordinate of the query point [m].
  * @param z z coordinate of the query point [m].
  * @param bfield The magnetic field data.
