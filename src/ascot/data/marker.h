@@ -87,6 +87,7 @@ typedef struct
     err_t *err;         /**< Error flag, zero if no error.                    */
     size_t *index;      /**< This marker's index at the marker queue.         */
     size_t *rng_count;  /**< Number of times this marker has called RNG.      */
+    mesh_index_t *mesh_hint; /**< Mesh triangle where marker was last found.  */
 } MarkerGyroOrbit;
 
 /**
@@ -145,6 +146,7 @@ typedef struct
     err_t *err;         /**< Error flag, zero if no error.                    */
     size_t *index;      /**< This marker's index at the marker queue.         */
     size_t *rng_count;  /**< Number of times this marker has called RNG.      */
+    mesh_index_t *mesh_hint; /**< Mesh triangle where marker was last found.  */
 } MarkerGuidingCenter;
 
 /**
@@ -194,6 +196,7 @@ typedef struct
     endcond_t *endcond; /**< Marker end condition.                            */
     err_t *err;         /**< Error flag, zero if no error.                    */
     int *running;       /**< Is the marker currently simulated.               */
+    mesh_index_t *mesh_hint; /**< Mesh triangle where marker was last found.  */
 } MarkerFieldLine;
 
 /**
