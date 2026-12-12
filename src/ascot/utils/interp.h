@@ -165,7 +165,7 @@ DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(linear)
 /**
- * Interpolate 2D data and the first and second order derivatives using bilinear
+ * Interpolate 2D data and the first order derivatives using bilinear
  * interpolation.
  *
  * @param f_df Interpolated value and derivatives.
@@ -177,6 +177,22 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(linear)
  * @return Zero on success and one if the point is outside the domain.
  */
 int Linear2D_eval_f_df(real f_df[3], Linear2D *linear, real x, real y);
+DECLARE_TARGET_END
+
+GPU_DECLARE_TARGET_SIMD_UNIFORM(linear)
+/**
+ * Interpolate 2D data and the first and second order derivatives using bilinear
+ * interpolation.
+ *
+ * @param f_ddf Interpolated value and derivatives.
+ *        Layout: [f, f_x, f_y, f_xx, f_yy, f_xy].
+ * @param linear Data struct for data interpolation.
+ * @param x Query point x coordinate.
+ * @param y Query point y coordinate.
+ *
+ * @return Zero on success and one if the point is outside the domain.
+ */
+int Linear2D_eval_f_ddf(real f_ddf[6], Linear2D *linear, real x, real y);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(linear)
