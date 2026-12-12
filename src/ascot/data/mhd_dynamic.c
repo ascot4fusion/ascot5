@@ -64,12 +64,14 @@ void MhdDynamic_offload(MhdDynamic *mhd) { SUPPRESS_UNUSED_WARNING(mhd); }
 
 err_t MhdDynamic_eval_alpha_Phi(
     real alpha[5], real Phi[5], real r, real phi, real z, real t,
-    size_t include_mode, MhdDynamic *mhd, Bfield *bfield, Boozer *boozer)
+    size_t include_mode, MhdDynamic *mhd, Bfield *bfield, Boozer *boozer,
+    mesh_index_t *mesh_hint)
 {
     err_t err = 0;
     real ptz[12], rho[2];
     int isinside;
-    err = Boozer_map_coordinates(ptz, &isinside, r, phi, z, t, boozer, bfield);
+    err = Boozer_map_coordinates(
+        ptz, &isinside, r, phi, z, t, boozer, bfield, mesh_hint);
     err = err ? err : Bfield_eval_rho(rho, ptz[0], bfield);
 
     for (size_t i = 0; i < 5; i++)

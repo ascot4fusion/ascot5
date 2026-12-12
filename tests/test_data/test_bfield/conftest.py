@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 from a5py.libascot import LIBASCOT, init_fun
 from a5py.data.bfield import Bfield
+from a5py.data.bfield.mesh2d import MeshIndex
 
 init_fun(
     "Bfield_eval_psi",
@@ -13,6 +14,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -24,6 +26,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -51,6 +54,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -62,6 +66,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -93,6 +98,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err0:
                 assert np.allclose(psi, 1)
@@ -114,6 +120,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err or err0:
                 assert np.allclose(psidpsi[i, :], [1, 0, 0, 0])
@@ -156,6 +163,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err or err0:
                 assert np.allclose(bvec, [1., 1., 1.])
@@ -169,6 +177,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err or err0:
                 assert np.allclose(bdb[:3], [1., 1., 1.])
@@ -225,7 +234,7 @@ class Helpers:
             z,
             t,
         )
-        assert np.allclose(psi[0, :] - psidpsi0[0, :], psidpsi0[1, :] * dr, atol=1e-3)
+        np.testing.assert_allclose(psi[0, :] - psidpsi0[0, :], psidpsi0[1, :] * dr, atol=1e-3)
 
         psi, _ = Helpers.bfield_eval_psi_dpsi_and_rho_drho(
             bfield,
@@ -234,7 +243,7 @@ class Helpers:
             z,
             t,
         )
-        assert np.allclose(psi[0, :] - psidpsi0[0, :], psidpsi0[2, :] * dphi, atol=1e-3)
+        np.testing.assert_allclose(psi[0, :] - psidpsi0[0, :], psidpsi0[2, :] * dphi, atol=1e-3)
 
         psi, _ = Helpers.bfield_eval_psi_dpsi_and_rho_drho(
             bfield,
@@ -243,10 +252,10 @@ class Helpers:
             z + dz,
             t,
         )
-        assert np.allclose(psi[0, :] - psidpsi0[0, :], psidpsi0[3, :] * dz, atol=1e-3)
+        np.testing.assert_allclose(psi[0, :] - psidpsi0[0, :], psidpsi0[3, :] * dz, atol=1e-3)
 
     @staticmethod
-    def assert_gradient_of_b(bfield, r, dr, phi, dphi, z, dz):
+    def assert_gradient_of_b(bfield, r, dr, phi, dphi, z, dz, atol=1e-3):
         t = np.ones(r.size)
         b, jac = Helpers.bfield_eval_b_db(
             bfield,
@@ -266,9 +275,10 @@ class Helpers:
             t,
         )
         br, bphi, bz = b[0, :], b[1, :], b[2, :]
-        assert np.allclose(br - br0, jac[0, 0] * dr, atol=1e-3)
-        assert np.allclose(bphi - bphi0, jac[1, 0] * dr, atol=1e-3)
-        assert np.allclose(bz - bz0, jac[2, 0] * dr, atol=1e-3)
+                
+        np.testing.assert_allclose(br - br0, jac[0, 0] * dr.v, atol=atol)
+        np.testing.assert_allclose(bphi - bphi0, jac[1, 0] * dr.v, atol=atol)
+        np.testing.assert_allclose(bz - bz0, jac[2, 0] * dr.v, atol=atol)
 
         b, _ = Helpers.bfield_eval_b_db(
             bfield,
@@ -279,9 +289,9 @@ class Helpers:
         )
         br, bphi, bz = b[0, :], b[1, :], b[2, :]
         dphi = dphi.to("rad").v
-        assert np.allclose(br - br0, jac[0, 1] * dphi, atol=1e-3)
-        assert np.allclose(bphi - bphi0, jac[1, 1] * dphi, atol=1e-3)
-        assert np.allclose(bz - bz0, jac[2, 1] * dphi, atol=1e-3)
+        np.testing.assert_allclose(br - br0, jac[0, 1] * dphi, atol=atol)
+        np.testing.assert_allclose(bphi - bphi0, jac[1, 1] * dphi, atol=atol)
+        np.testing.assert_allclose(bz - bz0, jac[2, 1] * dphi, atol=atol)
 
         b, _ = Helpers.bfield_eval_b_db(
             bfield,
@@ -291,9 +301,9 @@ class Helpers:
             t,
         )
         br, bphi, bz = b[0, :], b[1, :], b[2, :]
-        assert np.allclose(br - br0, jac[0, 2] * dz, atol=1e-3)
-        assert np.allclose(bphi - bphi0, jac[1, 2] * dz, atol=1e-3)
-        assert np.allclose(bz - bz0, jac[2, 2] * dz, atol=1e-3)
+        np.testing.assert_allclose(br - br0, jac[0, 2] * dz, atol=atol)
+        np.testing.assert_allclose(bphi - bphi0, jac[1, 2] * dz, atol=atol)
+        np.testing.assert_allclose(bz - bz0, jac[2, 2] * dz, atol=atol)
 
 
 @pytest.fixture

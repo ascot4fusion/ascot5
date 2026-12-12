@@ -19,6 +19,7 @@ typedef enum Bfield_type
     BFIELD_ANALYTICAL,    /**< Corresponds to BfieldAnalytical.               */
     BFIELD_SPLINE2D,      /**< Corresponds to BfieldSpline2D.                 */
     BFIELD_SPLINE3D,      /**< Corresponds to BfieldSpline3D.                 */
+    BFIELD_MESH2D,        /**< Corresponds to BfieldMesh2D.                 */
     BFIELD_LINEAR3D,      /**< Corresponds to BfieldLinear3D.                 */
     BFIELD_STELLARATOR,   /**< Corresponds to BfieldStellarator.              */
 } Bfield_type;
@@ -76,6 +77,23 @@ typedef struct
     real coefficients[13];
 } BfieldAnalytical;
 
+/** Index type for mesh vertices and triangles. */
+typedef unsigned int mesh_index_t;
+
+/** Marks a missing index, e.g. no neighbour across a boundary edge. */
+#define MESH_INDEX_NONE ((mesh_index_t)(-1))
+
+/**
+ * Mesh vertex: its position and the field values tabulated at it.
+ */
+typedef struct Vertex2D {
+    real r, z;   /**< Vertex (R, z) coordinates [m].                       */
+    real psi;    /**< Poloidal flux [Wb/rad].                              */
+    real br, bz; /**< R and z components of B [T].                         */
+    real bphi;   /**< phi component of B [T].                              */
+} Vertex2D;
+
+
 /**
  * Spline-interpolated 2D magnetic field data.
  */
@@ -103,6 +121,24 @@ typedef struct
 } BfieldSpline3D;
 
 /**
+ * Mesh-interpolated 2D magnetic field data.
+ *
+ * Triangle indices are in counter-clockwise order and
+ * `neighbors[3 * tri + k]` is opposite of `indices[3 * tri + k]`
+ */
+typedef struct
+{
+    real axisrz[2];    /**< Magnetic axis (R, z) coordinates [m].             */
+    real psilimits[2]; /**< Poloidal flux at axis and separatrix [Wb/rad].    */
+    Vertex2D *vertices;      /**< Mesh vertices and field values.      */
+    mesh_index_t *indices;   /**< Vertex indices, 3 per triangle.      */
+    mesh_index_t *neighbors; /**< Neighbour triangles, 3 per triangle. */
+    size_t vertex_count;     /**< Number of vertices.                  */
+    size_t triangle_count;   /**< Number of triangles.                 */
+} BfieldMesh2D;
+
+
+/**
  * Spline-interpolated stellarator magnetic field data.
  */
 typedef struct
@@ -128,6 +164,7 @@ typedef struct
     BfieldAnalytical *analytical;   /**< Analytical data.                     */
     BfieldSpline2D *spline2d;       /**< Spline 2D data.                      */
     BfieldSpline3D *spline3d;       /**< Spline 3D data.                      */
+    BfieldMesh2D *mesh2d;           /**< Mesh 2D data.                        */
     BfieldLinear3D *linear3d;       /**< Linear 3D data.                      */
     BfieldStellarator *stellarator; /**< Stellarator data.                    */
     Bfield_type type;               /**< Current magnetic field type.         */

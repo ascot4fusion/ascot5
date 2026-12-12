@@ -38,7 +38,8 @@ void Mhd_offload(Mhd *mhd)
 
 err_t Mhd_eval_alpha_Phi(
     real alpha[5], real Phi[5], real r, real phi, real z, real t,
-    size_t include_mode, Mhd *mhd, Bfield *bfield, Boozer *boozer)
+    size_t include_mode, Mhd *mhd, Bfield *bfield, Boozer *boozer,
+    mesh_index_t *mesh_hint)
 {
     err_t err = 0;
     switch (mhd->type)
@@ -46,12 +47,12 @@ err_t Mhd_eval_alpha_Phi(
     case MHD_STATIONARY:
         err = MhdStationary_eval_alpha_Phi(
             alpha, Phi, r, phi, z, t, include_mode, mhd->stationary, bfield,
-            boozer);
+            boozer, mesh_hint);
         break;
     case MHD_DYNAMIC:
         err = MhdDynamic_eval_alpha_Phi(
             alpha, Phi, r, phi, z, t, include_mode, mhd->dynamic, bfield,
-            boozer);
+            boozer, mesh_hint);
         break;
     }
 
@@ -72,11 +73,11 @@ err_t Mhd_eval_alpha_Phi(
 err_t Mhd_eval_perturbation(
     real b[3], real e[3], real Phi[1], real r, real phi, real z, real t,
     int include_background, size_t include_mode, Mhd *mhd, Bfield *bfield,
-    Boozer *boozer)
+    Boozer *boozer, mesh_index_t *mesh_hint)
 {
     err_t err = 0;
     real alpha_dalpha[5], Phi_dPhi[5], B_dB[15];
-    err = err ? err : Bfield_eval_b_db(B_dB, r, phi, z, t, bfield);
+    err = err ? err : Bfield_eval_b_db(B_dB, r, phi, z, t, bfield, mesh_hint);
 
     real B[3];
     B[0] = B_dB[0];
@@ -90,8 +91,8 @@ err_t Mhd_eval_perturbation(
 
     err = err ? err
               : Mhd_eval_alpha_Phi(
-                    alpha_dalpha, Phi_dPhi, r, phi, z, t, include_mode,
-                    mhd, bfield, boozer);
+                    alpha_dalpha, Phi_dPhi, r, phi, z, t, include_mode, mhd,
+                    bfield, boozer, mesh_hint);
 
     real gradalphacrossB[3], *gradalpha = &alpha_dalpha[2];
     math_cross(gradalpha, B, gradalphacrossB);

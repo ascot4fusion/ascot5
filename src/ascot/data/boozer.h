@@ -79,11 +79,13 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield, boozer)
  * @param t Time coordinate of the query point [s].
  * @param boozer The Boozer coordinate data.
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Boozer_map_coordinates(
     real psithetazeta[12], int *isinside, real r, real phi, real z, real t,
-    Boozer *boozer, Bfield *bfield);
+    Boozer *boozer, Bfield *bfield, mesh_index_t *mesh_hint);
 
 #endif

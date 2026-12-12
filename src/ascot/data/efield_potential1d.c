@@ -31,11 +31,11 @@ void EfieldPotential1D_offload(EfieldPotential1D *efield)
 
 err_t EfieldPotential1D_eval_e(
     real e[3], real r, real phi, real z, real t, EfieldPotential1D *efield,
-    Bfield *bfield)
+    Bfield *bfield, mesh_index_t *mesh_hint)
 {
     err_t err = 0, err2;
     real psi_dpsi[4], rho_drho[4];
-    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield);
+    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield, mesh_hint);
     err2 = Bfield_eval_rho_drho(rho_drho, psi_dpsi, bfield);
     err = err ? err : err2;
     rho_drho[2] = rho_drho[2] / r;

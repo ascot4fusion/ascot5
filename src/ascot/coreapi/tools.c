@@ -29,13 +29,15 @@ void ascot_map_rhotheta_to_rz(
     for (size_t j = 0; j < npnt; j++)
     {
         real axisrz[2], psi_dpsi[4], rho_drho[4];
+        // TODO: calculate using acceleration structure
+        mesh_index_t mesh_hint = 0;
         if (Bfield_eval_axis_rz(axisrz, bfield, phi[j]))
         {
             status[j] = FAILED_AXIS;
             continue;
         }
         if (Bfield_eval_psi_dpsi(
-                psi_dpsi, axisrz[0], phi[j], axisrz[1], t, bfield))
+                psi_dpsi, axisrz[0], phi[j], axisrz[1], t, bfield, &mesh_hint))
         {
             status[j] = FAILED_PSI;
             continue;
@@ -67,7 +69,8 @@ void ascot_map_rhotheta_to_rz(
                 b = c;
                 continue;
             }
-            if (Bfield_eval_psi_dpsi(psi_dpsi, rj, phi[j], zj, t, bfield))
+            if (Bfield_eval_psi_dpsi(
+                    psi_dpsi, rj, phi[j], zj, t, bfield, &mesh_hint))
             {
                 b = c;
                 continue;
@@ -110,12 +113,15 @@ void ascot_find_psi_on_axis_2d(
 
     real phi = 0.0, time = 0.0;
     real psidpsi[4], nextrz[2];
-    Bfield_eval_psi_dpsi(psidpsi, rz[0], phi, rz[1], time, bfield);
+    // TODO: calculate using acceleration structure
+    mesh_index_t mesh_hint = 0;
+    Bfield_eval_psi_dpsi(psidpsi, rz[0], phi, rz[1], time, bfield, &mesh_hint);
 
     size_t iter = 0;
     while (1)
     {
-        if (Bfield_eval_psi_dpsi(psidpsi, rz[0], phi, rz[1], time, bfield))
+        if (Bfield_eval_psi_dpsi(
+                psidpsi, rz[0], phi, rz[1], time, bfield, &mesh_hint))
         {
             break;
         }
@@ -132,7 +138,8 @@ void ascot_find_psi_on_axis_2d(
             rz[1] = nextrz[1];
 
             // Add a bit of padding
-            Bfield_eval_psi_dpsi(psidpsi, rz[0], phi, rz[1], time, bfield);
+            Bfield_eval_psi_dpsi(
+                psidpsi, rz[0], phi, rz[1], time, bfield, &mesh_hint);
             psi[0] = psi[0] + (tol * psidpsi[1] + tol * psidpsi[3]);
             break;
         }
@@ -160,13 +167,17 @@ void ascot_find_psi_on_axis_3d(
 
     double time = 0.0;
     real psidpsi[4], nextrzphi[3];
-    Bfield_eval_psi_dpsi(psidpsi, rzphi[0], rzphi[2], rzphi[1], time, bfield);
+    // TODO: calculate using acceleration structure
+    mesh_index_t mesh_hint = 0;
+    Bfield_eval_psi_dpsi(
+        psidpsi, rzphi[0], rzphi[2], rzphi[1], time, bfield, &mesh_hint);
 
     size_t iter = 0;
     while (1)
     {
         if (Bfield_eval_psi_dpsi(
-                psidpsi, rzphi[0], rzphi[2], rzphi[1], time, bfield))
+                psidpsi, rzphi[0], rzphi[2], rzphi[1], time, bfield,
+                &mesh_hint))
         {
             break;
         }
@@ -200,7 +211,8 @@ void ascot_find_psi_on_axis_3d(
 
             // Add a bit of padding
             Bfield_eval_psi_dpsi(
-                psidpsi, rzphi[0], rzphi[2], rzphi[1], time, bfield);
+                psidpsi, rzphi[0], rzphi[2], rzphi[1], time, bfield,
+                &mesh_hint);
             psi[0] = psi[0] +
                      (tol * (psidpsi[1] + psidpsi[2] / rzphi[0] + psidpsi[3]));
             break;
