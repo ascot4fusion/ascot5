@@ -265,7 +265,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k1[0] = bpert[0];
             k1[1] = bpert[1];
@@ -285,7 +286,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k2[0] = bpert[0];
             k2[1] = bpert[1];
@@ -306,7 +308,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k3[0] = bpert[0];
             k3[1] = bpert[1];
@@ -328,7 +331,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k4[0] = bpert[0];
             k4[1] = bpert[1];
@@ -350,7 +354,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k5[0] = bpert[0];
             k5[1] = bpert[1];
@@ -374,7 +379,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k6[0] = bpert[0];
             k6[1] = bpert[1];

@@ -68,7 +68,8 @@ void step_gc_cashkarp(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield);
+                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -90,7 +91,7 @@ void step_gc_cashkarp(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (1.0 / 5) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -113,7 +114,7 @@ void step_gc_cashkarp(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 10) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -137,7 +138,7 @@ void step_gc_cashkarp(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 5) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -160,7 +161,8 @@ void step_gc_cashkarp(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield);
+                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -186,7 +188,7 @@ void step_gc_cashkarp(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (7.0 / 8) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -392,13 +394,14 @@ void step_gc_cashkarp_mhd(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield);
+                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2], t0,
-                    MHD_INCLUDE_ALL, mhd, bfield, boozer);
+                    MHD_INCLUDE_ALL, mhd, bfield, boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -420,14 +423,14 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (1.0 / 5) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2],
-                    t0 + (1.0 / 5) * h[i], MHD_INCLUDE_ALL, mhd, bfield,
-                    boozer);
+                    t0 + (1.0 / 5) * h[i], MHD_INCLUDE_ALL, mhd, bfield, boozer,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -450,14 +453,14 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 10) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2],
                     t0 + (3.0 / 10) * h[i], MHD_INCLUDE_ALL, mhd, bfield,
-                    boozer);
+                    boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -481,14 +484,14 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 5) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2],
-                    t0 + (3.0 / 5) * h[i], MHD_INCLUDE_ALL, mhd, bfield,
-                    boozer);
+                    t0 + (3.0 / 5) * h[i], MHD_INCLUDE_ALL, mhd, bfield, boozer,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -511,13 +514,14 @@ void step_gc_cashkarp_mhd(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield);
+                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2], t0 + h[i],
-                    MHD_INCLUDE_ALL, mhd, bfield, boozer);
+                    MHD_INCLUDE_ALL, mhd, bfield, boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -543,14 +547,14 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + (7.0 / 8) * h[i],
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2],
-                    t0 + (7.0 / 8) * h[i], MHD_INCLUDE_ALL, mhd, bfield,
-                    boozer);
+                    t0 + (7.0 / 8) * h[i], MHD_INCLUDE_ALL, mhd, bfield, boozer,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {

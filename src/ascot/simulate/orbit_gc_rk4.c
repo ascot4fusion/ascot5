@@ -71,7 +71,8 @@ void step_gc_rk4(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield);
+                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -96,7 +97,7 @@ void step_gc_rk4(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + h[i] / 2.0, efield,
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -118,7 +119,7 @@ void step_gc_rk4(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + h[i] / 2.0, efield,
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -139,7 +140,8 @@ void step_gc_rk4(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield);
+                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -287,13 +289,14 @@ void step_gc_rk4_mhd(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield);
+                    E, yprev[0], yprev[1], yprev[2], t0, efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2], t0,
-                    MHD_INCLUDE_ALL, mhd, bfield, boozer);
+                    MHD_INCLUDE_ALL, mhd, bfield, boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -318,13 +321,13 @@ void step_gc_rk4_mhd(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + h[i] / 2.0, efield,
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2], t0 + h[i] / 2.0,
-                    MHD_INCLUDE_ALL, mhd, bfield, boozer);
+                    MHD_INCLUDE_ALL, mhd, bfield, boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -346,13 +349,13 @@ void step_gc_rk4_mhd(
             {
                 errflag = Efield_eval_e(
                     E, tempy[0], tempy[1], tempy[2], t0 + h[i] / 2.0, efield,
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2], t0 + h[i] / 2.0,
-                    MHD_INCLUDE_ALL, mhd, bfield, boozer);
+                    MHD_INCLUDE_ALL, mhd, bfield, boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -373,13 +376,14 @@ void step_gc_rk4_mhd(
             if (!errflag)
             {
                 errflag = Efield_eval_e(
-                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield);
+                    E, tempy[0], tempy[1], tempy[2], t0 + h[i], efield, bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Mhd_eval_alpha_Phi(
                     alpha, Phi, yprev[0], yprev[1], yprev[2], t0 + h[i] / 2.0,
-                    MHD_INCLUDE_ALL, mhd, bfield, boozer);
+                    MHD_INCLUDE_ALL, mhd, bfield, boozer, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {

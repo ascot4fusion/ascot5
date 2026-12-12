@@ -50,13 +50,13 @@ void Boozer_offload(Boozer *boozer) { SUPPRESS_UNUSED_WARNING(boozer); }
 
 err_t Boozer_map_coordinates(
     real psithetazeta[12], int *isinside, real r, real phi, real z, real t,
-    Boozer *boozer, Bfield *bfield)
+    Boozer *boozer, Bfield *bfield, mesh_index_t *mesh_hint)
 {
     err_t err = 0;
 
     /* These should be defined both inside and outside Boozer region */
     real psi_dpsi[4], rho[2], axisrz[2];
-    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield, NULL);
+    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield, mesh_hint);
     err = err ? err : Bfield_eval_rho(rho, psi_dpsi[0], bfield);
     err = err ? err : Bfield_eval_axis_rz(axisrz, bfield, phi);
 

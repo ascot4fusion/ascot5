@@ -101,7 +101,8 @@ void ascot_interpolate(
             STORE(1, k, rhoval[1], rho);
         }
         if (efield && bfield &&
-            !Efield_eval_e(Eq, R[k], phi[k], z[k], t[k], efield, bfield))
+            !Efield_eval_e(
+                Eq, R[k], phi[k], z[k], t[k], efield, bfield, &mesh_hint))
         {
             STORE(0, k, Eq[0], E);
             STORE(1, k, Eq[1], E);
@@ -139,7 +140,7 @@ void ascot_interpolate(
         if (boozer && bfield &&
             !Boozer_map_coordinates(
                 psithetazeta, &isinside, R[k], phi[k], z[k], t[k], boozer,
-                bfield))
+                bfield, &mesh_hint))
         {
             if (isinside)
             {
@@ -156,7 +157,7 @@ void ascot_interpolate(
         if (mhd && boozer && bfield &&
             !Mhd_eval_alpha_Phi(
                 alpha_dalpha, Phi_dPhi, R[k], phi[k], z[k], t[k], modenumber,
-                mhd, bfield, boozer))
+                mhd, bfield, boozer, &mesh_hint))
         {
             STORE(0, k, alpha_dalpha[0], alpha);
             STORE(1, k, alpha_dalpha[2], alpha);
@@ -172,7 +173,8 @@ void ascot_interpolate(
         if (mhd && boozer && bfield &&
             !Mhd_eval_perturbation(
                 bpert, epert, Phipert, R[k], phi[k], z[k], t[k],
-                ONLY_PERTURBATIONS, modenumber, mhd, bfield, boozer))
+                ONLY_PERTURBATIONS, modenumber, mhd, bfield, boozer,
+                &mesh_hint))
         {
             STORE(0, k, bpert[0], mhd_b);
             STORE(1, k, bpert[1], mhd_b);
