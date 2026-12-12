@@ -35,7 +35,7 @@ err_t EfieldPotential1D_eval_e(
 {
     err_t err = 0, err2;
     real psi_dpsi[4], rho_drho[4];
-    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield);
+    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield, NULL);
     err2 = Bfield_eval_rho_drho(rho_drho, psi_dpsi, bfield);
     err = err ? err : err2;
     rho_drho[2] = rho_drho[2] / r;

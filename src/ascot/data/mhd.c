@@ -76,7 +76,7 @@ err_t Mhd_eval_perturbation(
 {
     err_t err = 0;
     real alpha_dalpha[5], Phi_dPhi[5], B_dB[15];
-    err = err ? err : Bfield_eval_b_db(B_dB, r, phi, z, t, bfield);
+    err = err ? err : Bfield_eval_b_db(B_dB, r, phi, z, t, bfield, NULL);
 
     real B[3];
     B[0] = B_dB[0];

@@ -271,15 +271,27 @@ walk(const BfieldMesh2D *mesh, mesh_index_t cur, const real target[2])
 }
 
 /** Finds the triangle containing (r, z) and the barycentric coordinates of the
- * point in it. Returns MESH_INDEX_NONE if the point is outside the mesh. */
-static mesh_index_t
-locate(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
+ * point in it. Returns MESH_INDEX_NONE if the point is outside the mesh.
+ *
+ * The search starts from the triangle in mesh_hint, which is then updated to
+ * the triangle that was found. The hint is left as is if the point is outside
+ * the mesh. If mesh_hint is NULL or not a valid triangle, the search starts
+ * from the first triangle. */
+static mesh_index_t locate(
+    real r, real z, const BfieldMesh2D *bfield, mesh_index_t *mesh_hint,
+    real barycentric[3])
 {
     const real target[2] = {r, z};
-    // TODO: choose a better starting idx
-    const mesh_index_t id = walk(bfield, 0, target);
+    // TODO: calculate using acceleration structure
+    mesh_index_t start = 0;
+    if (mesh_hint != NULL && *mesh_hint < bfield->triangle_count)
+        start = *mesh_hint;
+
+    const mesh_index_t id = walk(bfield, start, target);
     if (id == MESH_INDEX_NONE)
         return MESH_INDEX_NONE;
+    if (mesh_hint != NULL)
+        *mesh_hint = id;
 
     get_barycentric(
         r, z, &bfield->vertices[bfield->indices[3 * id + 0]],
@@ -296,10 +308,11 @@ locate(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
  *           + (v2->bx - v3->bx) * (v1->r - v3->r)) * inv_det;
  */
 
-err_t BfieldMesh2D_eval_psi(real psi[1], real r, real z, BfieldMesh2D *bfield)
+err_t BfieldMesh2D_eval_psi(
+    real psi[1], real r, real z, BfieldMesh2D *bfield, mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
@@ -314,10 +327,11 @@ err_t BfieldMesh2D_eval_psi(real psi[1], real r, real z, BfieldMesh2D *bfield)
 }
 
 err_t BfieldMesh2D_eval_psi_dpsi(
-    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield)
+    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield,
+    mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
@@ -348,10 +362,11 @@ err_t BfieldMesh2D_eval_psi_dpsi(
     return 0;
 }
 
-err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
+err_t BfieldMesh2D_eval_b(
+    real b[3], real r, real z, BfieldMesh2D *bfield, mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
@@ -387,10 +402,11 @@ err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
 }
 
 err_t BfieldMesh2D_eval_b_db(
-    real b_db[12], real r, real z, BfieldMesh2D *bfield)
+    real b_db[12], real r, real z, BfieldMesh2D *bfield,
+    mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 

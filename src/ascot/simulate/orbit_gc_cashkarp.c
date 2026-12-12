@@ -84,7 +84,7 @@ void step_gc_cashkarp(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (1.0 / 5) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -107,7 +107,7 @@ void step_gc_cashkarp(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 10) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -131,7 +131,7 @@ void step_gc_cashkarp(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 5) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -154,7 +154,8 @@ void step_gc_cashkarp(
             if (!errflag)
             {
                 errflag = Bfield_eval_b_db(
-                    b_db, tempy[0], tempy[1], tempy[2], t0 + h[i], bfield);
+                    b_db, tempy[0], tempy[1], tempy[2], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -179,7 +180,7 @@ void step_gc_cashkarp(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (7.0 / 8) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -287,13 +288,13 @@ void step_gc_cashkarp(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, mrk->r[i], mrk->phi[i], mrk->z[i],
-                    mrk->time[i] + h[i], bfield);
+                    mrk->time[i] + h[i], bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
                     psi, mrk->r[i], mrk->phi[i], mrk->z[i], mrk->time[i] + h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -413,7 +414,7 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (1.0 / 5) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -443,7 +444,7 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 10) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -474,7 +475,7 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 5) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -504,7 +505,8 @@ void step_gc_cashkarp_mhd(
             if (!errflag)
             {
                 errflag = Bfield_eval_b_db(
-                    b_db, tempy[0], tempy[1], tempy[2], t0 + h[i], bfield);
+                    b_db, tempy[0], tempy[1], tempy[2], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -535,7 +537,7 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, tempy[0], tempy[1], tempy[2], t0 + (7.0 / 8) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -639,13 +641,13 @@ void step_gc_cashkarp_mhd(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, mrk->r[i], mrk->phi[i], mrk->z[i],
-                    mrk->time[i] + h[i], bfield);
+                    mrk->time[i] + h[i], bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
                     psi, mrk->r[i], mrk->phi[i], mrk->z[i], mrk->time[i] + h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {

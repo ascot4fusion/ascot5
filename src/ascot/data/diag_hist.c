@@ -35,7 +35,7 @@ void DiagHist_update_go(
         real psi;
         Bfield_eval_psi(
             &psi, mrk_f->r[i], mrk_f->phi[i], mrk_f->z[i], mrk_f->time[i],
-            bfield);
+            bfield, &mrk_f->mesh_hint[i]);
         real bnorm = math_normc(mrk_f->br[i], mrk_f->bphi[i], mrk_f->bz[i]);
 
         real phi = fmod(mrk_f->phi[i], 2 * CONST_PI);
@@ -162,7 +162,7 @@ void DiagHist_update_gc(
         real psi;
         Bfield_eval_psi(
             &psi, mrk_f->r[i], mrk_f->phi[i], mrk_f->z[i], mrk_f->time[i],
-            bfield);
+            bfield, &mrk_f->mesh_hint[i]);
         real bnorm = math_normc(mrk_f->br[i], mrk_f->bphi[i], mrk_f->bz[i]);
 
         real phi = fmod(mrk_f->phi[i], 2 * CONST_PI);

@@ -36,11 +36,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param z z coordinate of the query point [m].
  * @param t Time coordinate of the query point [s].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Bfield_eval_psi(
-    real psi[1], real r, real phi, real z, real t, Bfield *bfield);
+    real psi[1], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
@@ -54,11 +57,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param z z coordinate of the query point [m].
  * @param t Time coordinate of the query point [s].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Bfield_eval_psi_dpsi(
-    real psi_dpsi[4], real r, real phi, real z, real t, Bfield *bfield);
+    real psi_dpsi[4], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
@@ -103,11 +109,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param z z coordinate of the query point [m].
  * @param t Time coordinate of the query point [s].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Bfield_eval_b(
-    real b[3], real r, real phi, real z, real t, Bfield *bfield);
+    real b[3], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
@@ -122,11 +131,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param z z coordinate of the query point [m].
  * @param t Time coordinate of the query point [s].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Bfield_eval_b_db(
-    real b_db[15], real r, real phi, real z, real t, Bfield *bfield);
+    real b_db[15], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)

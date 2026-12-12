@@ -198,11 +198,15 @@ int MarkerGyroOrbit_from_queue(
     State *p = queue->p[queue_index];
     err_t err = p->err;
 
+    // TODO: calculate using acceleration structure
+    mesh_index_t mesh_hint = 0;
     real b_db[15], psi[1], rho[2];
     if (!err)
-        err = Bfield_eval_b_db(b_db, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_b_db(
+            b_db, p->r, p->phi, p->z, p->time, bfield, &mesh_hint);
     if (!err)
-        err = Bfield_eval_psi(psi, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_psi(
+            psi, p->r, p->phi, p->z, p->time, bfield, &mesh_hint);
     if (!err)
         err = Bfield_eval_rho(rho, psi[0], bfield);
     if (!err)
@@ -242,6 +246,7 @@ int MarkerGyroOrbit_from_queue(
         mrk->cputime[mrk_index] = p->cputime;
         mrk->index[mrk_index] = queue_index;
         mrk->rng_count[mrk_index] = 0;
+        mrk->mesh_hint[mrk_index] = mesh_hint;
         mrk->err[mrk_index] = 0;
     }
     if (err)
@@ -296,9 +301,11 @@ void MarkerGyroOrbit_to_queue(
         p->pr, p->pphi, p->pz, &p->r, &p->phi, &p->z, &ppar, &mu, &p->zeta);
 
     if (!err)
-        err = Bfield_eval_b_db(b_db, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_b_db(
+            b_db, p->r, p->phi, p->z, p->time, bfield, &mrk->mesh_hint[index]);
     if (!err)
-        err = Bfield_eval_psi(psi, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_psi(
+            psi, p->r, p->phi, p->z, p->time, bfield, &mrk->mesh_hint[index]);
     if (!err)
         err = Bfield_eval_rho(rho, psi[0], bfield);
 
@@ -487,11 +494,15 @@ int MarkerGuidingCenter_from_queue(
     State *p = queue->p[queue_index];
     err_t err = p->err;
 
+    // TODO: calculate using acceleration structure
+    mesh_index_t mesh_hint = 0;
     real b_db[15], psi[1], rho[2];
     if (!err)
-        err = Bfield_eval_b_db(b_db, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_b_db(
+            b_db, p->r, p->phi, p->z, p->time, bfield, &mesh_hint);
     if (!err)
-        err = Bfield_eval_psi(psi, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_psi(
+            psi, p->r, p->phi, p->z, p->time, bfield, &mesh_hint);
     if (!err)
         err = Bfield_eval_rho(rho, psi[0], bfield);
 
@@ -536,6 +547,7 @@ int MarkerGuidingCenter_from_queue(
         mrk->cputime[mrk_index] = p->cputime;
         mrk->index[mrk_index] = queue_index;
         mrk->rng_count[mrk_index] = 0;
+        mrk->mesh_hint[mrk_index] = mesh_hint;
         mrk->err[mrk_index] = 0;
     }
     if (err)
@@ -597,7 +609,8 @@ void MarkerGuidingCenter_to_queue(
 
     if (!err)
         err = Bfield_eval_b_db(
-            b_db, p->rprt, p->phiprt, p->zprt, p->time, bfield);
+            b_db, p->rprt, p->phiprt, p->zprt, p->time, bfield,
+            &mrk->mesh_hint[index]);
 
     gctransform_pparmuzeta2prpphipz(
         p->mass, p->charge * CONST_E, b_db, p->phiprt, pparprt, muprt, zetaprt,
@@ -759,11 +772,15 @@ int MarkerFieldLine_from_queue(
     State *p = queue->p[queue_index];
     err_t err = p->err;
 
+    // TODO: calculate using acceleration structure
+    mesh_index_t mesh_hint = 0;
     real b_db[15], psi[1], rho[2];
     if (!err)
-        err = Bfield_eval_b_db(b_db, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_b_db(
+            b_db, p->r, p->phi, p->z, p->time, bfield, &mesh_hint);
     if (!err)
-        err = Bfield_eval_psi(psi, p->r, p->phi, p->z, p->time, bfield);
+        err = Bfield_eval_psi(
+            psi, p->r, p->phi, p->z, p->time, bfield, &mesh_hint);
     if (!err)
         err = Bfield_eval_rho(rho, psi[0], bfield);
 
@@ -795,6 +812,7 @@ int MarkerFieldLine_from_queue(
         mrk->dbzdz[mrk_index] = b_db[11];
         mrk->running[mrk_index] = p->endcond == 0;
         mrk->index[mrk_index] = queue_index;
+        mrk->mesh_hint[mrk_index] = mesh_hint;
         mrk->err[mrk_index] = 0;
     }
     if (err)
@@ -898,13 +916,16 @@ int MarkerGyroOrbit_to_MarkerGuidingCenter(
     }
 
     real psi[1], rho[2];
+    mesh_index_t mesh_hint = mrk_go->mesh_hint[index];
     if (!err)
     {
-        err = Bfield_eval_b_db(b_db, r, phi, z, mrk_go->time[index], bfield);
+        err = Bfield_eval_b_db(
+            b_db, r, phi, z, mrk_go->time[index], bfield, &mesh_hint);
     }
     if (!err)
     {
-        err = Bfield_eval_psi(psi, r, phi, z, mrk_go->time[index], bfield);
+        err = Bfield_eval_psi(
+            psi, r, phi, z, mrk_go->time[index], bfield, &mesh_hint);
     }
     if (!err)
     {
@@ -917,6 +938,7 @@ int MarkerGyroOrbit_to_MarkerGuidingCenter(
 
     if (!err)
     {
+        mrk_gc->mesh_hint[index] = mesh_hint;
         mrk_gc->r[index] = r;
         mrk_gc->phi[index] = phi;
         mrk_gc->z[index] = z;

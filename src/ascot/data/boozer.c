@@ -56,7 +56,7 @@ err_t Boozer_map_coordinates(
 
     /* These should be defined both inside and outside Boozer region */
     real psi_dpsi[4], rho[2], axisrz[2];
-    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield);
+    err = Bfield_eval_psi_dpsi(psi_dpsi, r, phi, z, t, bfield, NULL);
     err = err ? err : Bfield_eval_rho(rho, psi_dpsi[0], bfield);
     err = err ? err : Bfield_eval_axis_rz(axisrz, bfield, phi);
 

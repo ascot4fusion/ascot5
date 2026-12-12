@@ -56,7 +56,7 @@ void step_go_vpa(
             {
                 errflag = Bfield_eval_b(
                     Brpz, posrpz[0], posrpz[1], posrpz[2], t0 + h[i] / 2.0,
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -149,13 +149,14 @@ void step_go_vpa(
             if (!errflag)
             {
                 errflag = Bfield_eval_b_db(
-                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i],
-                    bfield);
+                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
-                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield);
+                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -360,13 +361,14 @@ void step_go_vpa_mhd(
             if (!errflag)
             {
                 errflag = Bfield_eval_b_db(
-                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i],
-                    bfield);
+                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
-                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield);
+                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {

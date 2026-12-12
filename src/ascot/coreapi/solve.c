@@ -216,7 +216,7 @@ int ascot_solve_fusion(
             real vol = source->vol[j];
 
             real psi, rho[2];
-            if (Bfield_eval_psi(&psi, r, phi, z, time, &sim->bfield) ||
+            if (Bfield_eval_psi(&psi, r, phi, z, time, &sim->bfield, NULL) ||
                 Bfield_eval_rho(rho, psi, &sim->bfield))
                 continue;
 

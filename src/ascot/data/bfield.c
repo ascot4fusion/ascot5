@@ -70,7 +70,8 @@ void Bfield_offload(Bfield *bfield)
 }
 
 err_t Bfield_eval_psi(
-    real psi[1], real r, real phi, real z, real t, Bfield *bfield)
+    real psi[1], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint)
 {
     (void)t; /* Unused until dynamic bfield is implemented. */
     err_t err = 0;
@@ -89,7 +90,7 @@ err_t Bfield_eval_psi(
         err = BfieldSpline3D_eval_psi(psi, r, z, bfield->spline3d);
         break;
     case BFIELD_MESH2D:
-        err = BfieldMesh2D_eval_psi(psi, r, z, bfield->mesh2d);
+        err = BfieldMesh2D_eval_psi(psi, r, z, bfield->mesh2d, mesh_hint);
         break;
     case BFIELD_LINEAR3D:
         err = BfieldLinear3D_eval_psi(psi, r, z, bfield->linear3d);
@@ -105,7 +106,8 @@ err_t Bfield_eval_psi(
 }
 
 err_t Bfield_eval_psi_dpsi(
-    real psi_dpsi[4], real r, real phi, real z, real t, Bfield *bfield)
+    real psi_dpsi[4], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint)
 {
     (void)t; /* Unused until dynamic bfield is implemented. */
     err_t err = 0;
@@ -125,7 +127,8 @@ err_t Bfield_eval_psi_dpsi(
         err = BfieldSpline3D_eval_psi_dpsi(psi_dpsi, r, z, bfield->spline3d);
         break;
     case BFIELD_MESH2D:
-        err = BfieldMesh2D_eval_psi_dpsi(psi_dpsi, r, z, bfield->mesh2d);
+        err = BfieldMesh2D_eval_psi_dpsi(
+            psi_dpsi, r, z, bfield->mesh2d, mesh_hint);
         break;
     case BFIELD_LINEAR3D:
         err = BfieldLinear3D_eval_psi_dpsi(psi_dpsi, r, z, bfield->linear3d);
@@ -241,7 +244,9 @@ err_t Bfield_eval_rho_drho(real rho_drho[4], real psi_dpsi[4], Bfield *bfield)
     return err;
 }
 
-err_t Bfield_eval_b(real b[3], real r, real phi, real z, real t, Bfield *bfield)
+err_t Bfield_eval_b(
+    real b[3], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint)
 {
     (void)t; /* Unused until dynamic bfield is implemented. */
 
@@ -261,7 +266,7 @@ err_t Bfield_eval_b(real b[3], real r, real phi, real z, real t, Bfield *bfield)
         err = BfieldSpline3D_eval_b(b, r, phi, z, bfield->spline3d);
         break;
     case BFIELD_MESH2D:
-        err = BfieldMesh2D_eval_b(b, r, z, bfield->mesh2d);
+        err = BfieldMesh2D_eval_b(b, r, z, bfield->mesh2d, mesh_hint);
         break;
     case BFIELD_LINEAR3D:
         err = BfieldLinear3D_eval_b(b, r, phi, z, bfield->linear3d);
@@ -279,7 +284,8 @@ err_t Bfield_eval_b(real b[3], real r, real phi, real z, real t, Bfield *bfield)
 }
 
 err_t Bfield_eval_b_db(
-    real b_db[15], real r, real phi, real z, real t, Bfield *bfield)
+    real b_db[15], real r, real phi, real z, real t, Bfield *bfield,
+    mesh_index_t *mesh_hint)
 {
     (void)t; /* Unused until dynamic bfield is implemented. */
 
@@ -311,7 +317,7 @@ err_t Bfield_eval_b_db(
         b_db[14] = 0.0;
         break;
     case BFIELD_MESH2D:
-        err = BfieldMesh2D_eval_b_db(b_db, r, z, bfield->mesh2d);
+        err = BfieldMesh2D_eval_b_db(b_db, r, z, bfield->mesh2d, mesh_hint);
         b_db[12] = 0.0;
         b_db[13] = 0.0;
         b_db[14] = 0.0;

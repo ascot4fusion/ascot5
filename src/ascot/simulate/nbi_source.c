@@ -105,8 +105,8 @@ void nbi_source_inject_markers(
 
         real psi;
         err_t err = 0;
-        err_t outside_field =
-            Bfield_eval_psi(&psi, rpz[0], rpz[1], rpz[2], time, &sim->bfield);
+        err_t outside_field = Bfield_eval_psi(
+            &psi, rpz[0], rpz[1], rpz[2], time, &sim->bfield, NULL);
         while (outside_field)
         {
             xyz[0] += time_step * vhat[0];
@@ -114,7 +114,7 @@ void nbi_source_inject_markers(
             xyz[2] += time_step * vhat[2];
             math_xyz2rpz(xyz, rpz);
             outside_field = Bfield_eval_psi(
-                &psi, rpz[0], rpz[1], rpz[2], time, &sim->bfield);
+                &psi, rpz[0], rpz[1], rpz[2], time, &sim->bfield, NULL);
             if (sqrt(xyz[0] * xyz[0] + xyz[1] * xyz[1] + xyz[2] * xyz[2]) >
                 max_dist)
             {
