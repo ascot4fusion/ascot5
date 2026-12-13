@@ -2,16 +2,15 @@
 input class and the corresponding factory method.
 """
 import ctypes
-from typing import Optional
 
-import unyt
 import numpy as np
+import unyt
 from numpy.ctypeslib import ndpointer
 
 from a5py import utils
-from a5py.libascot import LIBASCOT, DataStruct, BQuadtree2D, init_fun
-from a5py.exceptions import AscotMeltdownError
 from a5py.data.access import InputVariant, Leaf, TreeMixin
+from a5py.exceptions import AscotMeltdownError
+from a5py.libascot import LIBASCOT, BQuadtree2D, DataStruct, init_fun
 
 
 # pylint: disable=too-few-public-methods
@@ -42,7 +41,7 @@ init_fun("BfieldQuadtree2D_free", ctypes.POINTER(Struct))
 class BfieldQuadtree2D(InputVariant):
     """Axisymmetric tokamak field stored in an adaptive spline tree."""
 
-    _cdata: Optional[Struct]
+    _cdata: Struct | None
 
     @property
     def rlim(self) -> unyt.unyt_array:
@@ -194,10 +193,10 @@ class CreateMixin(TreeMixin):
             tab1: utils.ArrayLike,
             c0: utils.ArrayLike,
             cn: utils.ArrayLike,
-            note: Optional[str]=None,
+            note: str | None =None,
             activate: bool=False,
             preview: bool=False,
-            save: Optional[bool]=None,
+            save: bool | None =None,
             ) -> BfieldQuadtree2D:
         r"""Create an axisymmetric field stored in an adaptive spline tree.
 
