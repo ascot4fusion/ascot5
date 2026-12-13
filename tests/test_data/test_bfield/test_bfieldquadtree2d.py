@@ -6,7 +6,9 @@ import unyt
 from numpy.polynomial import polynomial
 
 from a5py.engine.interpolate import evaluate
-from a5py.physlib.quadtree2d import _leaf_cells, fit_quadtree2d
+from a5py.physlib.quadtree2d import (
+    get_leaf_cells, build_quadtree2d_from_given_cells,
+)
 from a5py.templates import BfieldToQuadtree, GriddedBfieldToQuadtree
 
 RLIM = np.array([4.0, 8.0])
@@ -87,7 +89,7 @@ def test_bicubic_is_exact(ascot):
     def target(r, z):
         return np.stack([psi(r, z), np.full_like(r, 30.0)], axis=-1)
 
-    root, tab1, c0, cn = fit_quadtree2d(
+    root, tab1, c0, cn = build_quadtree2d_from_given_cells(
         target, RLIM, ZLIM, 8, 8, [(3, 3), (3, 4), (4, 4)],
         [(28, 28), (29, 28)],
     )
@@ -108,7 +110,7 @@ def test_bicubic_is_exact(ascot):
 def test_c2_across_cell_edges(ascot):
     """psi and its first and second derivatives are continuous across every
     cell edge, including the edges of patches."""
-    root, tab1, c0, cn = fit_quadtree2d(
+    root, tab1, c0, cn = build_quadtree2d_from_given_cells(
         _bump_target, RLIM, ZLIM, 8, 8, [(4, 4), (4, 5), (5, 4)],
         [(35, 36), (36, 36)],
     )
@@ -116,7 +118,7 @@ def test_c2_across_cell_edges(ascot):
     h0 = (RLIM[1] - RLIM[0]) / 8
 
     # Midpoints of the inner edges of every leaf cell and their normals
-    cells = _leaf_cells(root, tab1)
+    cells = get_leaf_cells(root, tab1)
     size = 8.0 ** -cells[:, 0]
     points, normals = [], []
     for x, y, normal in [
