@@ -5,6 +5,8 @@
 #ifndef BAH_DATA_H
 #define BAH_DATA_H
 
+#include "defines.h"
+
 /**
  * Mesh vertex: its position and the field values tabulated at it.
  */

@@ -3,8 +3,8 @@
  */
 
 #include "bah.h"
-#include <stdbool.h>
 #include <math.h>
+#include <stdbool.h>
 
 /**
  * The partition point the BAH creation algorithm will use
@@ -116,7 +116,7 @@ void split(
     BAH *bah, bah_node_index_t node_idx, int depth, const AABS *aabbs,
     const real *centers)
 {
-	size_t max_nodes = 2 * bah->triangle_count - 1;
+    size_t max_nodes = 2 * bah->triangle_count - 1;
     if (bah->node_count + 2 > max_nodes || depth >= MAX_DEPTH_BAH ||
         bah->nodes[node_idx].triangle_count <= 4)
         return;
@@ -156,7 +156,8 @@ void split(
             // would have contained an invalid amount of objects
             bah_node_index_t swap = child->index + child->triangle_count - 1;
             // Put the new object in swap's place
-            // NOTE: can be: swap == i + triangle_index, but this doesn't cause problems
+            // NOTE: can be: swap == i + triangle_index, but this doesn't cause
+            // problems
             mesh_index_t tmp = bah->triangles_ids[i + triangle_index];
             bah->triangles_ids[i + triangle_index] = bah->triangles_ids[swap];
             bah->triangles_ids[swap] = tmp;
@@ -192,25 +193,25 @@ int bah_create(
     BAH *bah, mesh_index_t triangle_count, const AABS *aabss,
     const real *centers)
 {
-	if (triangle_count == 0)
-		return 0;
+    if (triangle_count == 0)
+        return 0;
 
     int err = 0;
-	
-	bah->triangles_ids = NULL;
-	bah->nodes = NULL;
+
+    bah->triangles_ids = NULL;
+    bah->nodes = NULL;
 
     bah->triangle_count = triangle_count;
     bah->triangles_ids = xmalloc(&err, triangle_count * sizeof(mesh_index_t));
-	ALLOC_ERR_CHECK 
+    ALLOC_ERR_CHECK
     for (mesh_index_t i = 0; i < triangle_count; i++)
     {
         bah->triangles_ids[i] = i;
     }
 
-	size_t max_nodes = 2 * triangle_count - 1;
+    size_t max_nodes = 2 * triangle_count - 1;
     bah->nodes = xmalloc(&err, max_nodes * sizeof(BAH_Node));
-	ALLOC_ERR_CHECK
+    ALLOC_ERR_CHECK
 
     // Create root and add every object to it
     bah->node_count = 1;
@@ -218,7 +219,7 @@ int bah_create(
     bah->nodes[0].triangle_count = triangle_count;
 
     AABS *aabs_root = &bah->nodes[0].aabs;
-	*aabs_root = DEFAULT_AABS;
+    *aabs_root = DEFAULT_AABS;
 
     // Add to aabb
     for (bah_node_index_t i = 0; i < triangle_count; i++)
@@ -229,7 +230,7 @@ int bah_create(
 
     split(bah, 0, 0, aabss, centers);
 
-	return 0;
+    return 0;
 }
 
 void bah_free(BAH *bah)
@@ -246,43 +247,40 @@ int bah_intersection(
     mesh_index_t node_stack[MAX_DEPTH_BAH + 1];
     node_stack[0] = 0; // put root in stack
 
-    // Root needs to be checked first
-    if (!aabs_intersection(&bah->nodes[0].aabs, r, z))
-        return MESH_INDEX_NONE;
-
     while (stack_count > 0)
     {
         mesh_index_t stack_idx = stack_count - 1;
         stack_count--;
         mesh_index_t node_idx = node_stack[stack_idx];
         const BAH_Node *node = &bah->nodes[node_idx];
-        if (aabs_intersection(&node->aabs, r, z))
-        {
-            // Leaf node because it's triangle count is non zero so finally
-            // check triangles
-            if (node->triangle_count != 0)
-            {
-                for (mesh_index_t i = 0; i < node->triangle_count; i++)
-                {
-                    // index in this case is triangle index
-                    mesh_index_t t = bah->triangles_ids[i + node->index];
-                    
-					const Vertex2D *v1 = &vertices[indices[3 * t + 0]];
-					const Vertex2D *v2 = &vertices[indices[3 * t + 1]];
-					const Vertex2D *v3 = &vertices[indices[3 * t + 2]];
-					real barycentric[3];
-					if (point_triangle_intersects(r, z, v1, v2, v3, barycentric))
-                        return t;
-                }
-            }
-            else
-            {
-                bah_node_index_t child_index_A = node->index;
-                bah_node_index_t child_index_B = node->index + 1;
+        // Skip nodes whose AABBs do not contain the query point.
+        if (!aabs_intersection(&node->aabs, r, z))
+            continue;
 
-                node_stack[stack_count++] = child_index_B;
-                node_stack[stack_count++] = child_index_A;
+        // Leaf node: test its triangles individually.
+        if (node->triangle_count != 0)
+        {
+            for (mesh_index_t i = 0; i < node->triangle_count; i++)
+            {
+                // index in this case is triangle index
+                mesh_index_t t = bah->triangles_ids[i + node->index];
+
+                const Vertex2D *v1 = &vertices[indices[3 * t + 0]];
+                const Vertex2D *v2 = &vertices[indices[3 * t + 1]];
+                const Vertex2D *v3 = &vertices[indices[3 * t + 2]];
+                real barycentric[3];
+                if (point_triangle_intersects(r, z, v1, v2, v3, barycentric))
+                    return t;
             }
+        }
+        // Internal node: push both children.
+        else
+        {
+            bah_node_index_t child_index_A = node->index;
+            bah_node_index_t child_index_B = node->index + 1;
+
+            node_stack[stack_count++] = child_index_B;
+            node_stack[stack_count++] = child_index_A;
         }
     }
 

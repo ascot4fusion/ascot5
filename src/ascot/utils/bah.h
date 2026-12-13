@@ -1,8 +1,8 @@
 #ifndef BAH_H
 #define BAH_H
 
-#include "bah_data.h"
 #include "defines.h"
+#include "bah_data.h"
 
 #include <float.h>
 #include <stdbool.h>
