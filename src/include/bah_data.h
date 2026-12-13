@@ -1,0 +1,53 @@
+/**
+ * @file bfield_data.h
+ * Magnetic field data structures.
+ */
+#ifndef BAH_DATA_H
+#define BAH_DATA_H
+
+/**
+ * Mesh vertex: its position and the field values tabulated at it.
+ */
+typedef struct Vertex2D
+{
+    real r, z;   /**< Vertex (R, z) coordinates [m].                       */
+    real psi;    /**< Poloidal flux [Wb/rad].                              */
+    real br, bz; /**< R and z components of B [T].                         */
+    real bphi;   /**< phi component of B [T].                              */
+} Vertex2D;
+
+// Axis aligned bounding square
+typedef struct
+{
+    real min_r, min_z;
+    real max_r, max_z;
+} AABS;
+
+/** Index type for mesh vertices and triangles. */
+typedef unsigned int mesh_index_t;
+
+typedef unsigned int bah_node_index_t;
+
+/** Marks a missing index, e.g. no neighbour across a boundary edge. */
+#define MESH_INDEX_NONE ((mesh_index_t)(-1))
+
+#define DEFAULT_AABS ((AABS){FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX})
+
+typedef struct
+{
+    AABS aabs;
+    bah_node_index_t index; // EITHER childA index or triangle_index depending
+                            // on if triangle_count == 0
+    mesh_index_t triangle_count;
+} BAH_Node;
+
+// Bounding Area Hierarchy
+typedef struct
+{
+    BAH_Node *nodes;
+    mesh_index_t *triangles_ids;
+    bah_node_index_t node_count;
+    mesh_index_t triangle_count;
+} BAH;
+
+#endif

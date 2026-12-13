@@ -5,6 +5,7 @@
 #include "bfield.h"
 #include "bfield_data.h"
 #include "defines.h"
+#include "utils/bah.h"
 #include "utils/interp.h"
 #include "utils/mathlib.h"
 #include <math.h>
@@ -64,6 +65,13 @@ walk(const BfieldMesh2D *mesh, mesh_index_t cur, const real target[2])
     }
 }
 
+#define ALLOC_ERR_CHECK                                                        \
+    if (err)                                                                   \
+    {                                                                          \
+        BfieldMesh2D_free(bfield);                                             \
+        return err;                                                            \
+    }
+
 int BfieldMesh2D_init(
     BfieldMesh2D *bfield, size_t nr, size_t nz, real rlim[2], real zlim[2],
     real axisrz[2], real psilimits[2], real psi[nr * nz], real br[nr * nz],
@@ -79,14 +87,13 @@ int BfieldMesh2D_init(
     bfield->vertices = NULL;
     bfield->indices = NULL;
     bfield->neighbors = NULL;
+    bfield->bah.nodes = NULL;
+    bfield->bah.triangles_ids = NULL;
 
     bfield->vertex_count = nr * nz;
     bfield->vertices = xmalloc(&err, bfield->vertex_count * sizeof(Vertex2D));
-    if (err)
-    {
-        BfieldMesh2D_free(bfield);
-        return err;
-    }
+    ALLOC_ERR_CHECK
+
     for (size_t r = 0; r < nr; r++)
     {
         for (size_t z = 0; z < nz; z++)
@@ -107,11 +114,7 @@ int BfieldMesh2D_init(
     bfield->triangle_count = 2 * (nr - 1) * (nz - 1);
     bfield->indices =
         xmalloc(&err, 3 * bfield->triangle_count * sizeof(mesh_index_t));
-    if (err)
-    {
-        BfieldMesh2D_free(bfield);
-        return err;
-    }
+    ALLOC_ERR_CHECK
     for (size_t r = 0; r < nr - 1; r++)
     {
         for (size_t z = 0; z < nz - 1; z++)
@@ -147,6 +150,54 @@ int BfieldMesh2D_init(
         }
     }
 
+    // BAH creation
+    AABS *aabss = xmalloc(&err, bfield->triangle_count * sizeof(AABS));
+    if (err)
+    {
+        BfieldMesh2D_free(bfield);
+        return err;
+    }
+    real *centers = xmalloc(&err, 2 * bfield->triangle_count * sizeof(real));
+    if (err)
+    {
+        free(aabss);
+        BfieldMesh2D_free(bfield);
+        return err;
+    }
+
+    for (mesh_index_t i = 0; i < bfield->triangle_count; i++) {
+        aabss[i] = DEFAULT_AABS;
+
+        const Vertex2D *v1 = &bfield->vertices[bfield->indices[3 * i + 0]];
+        const Vertex2D *v2 = &bfield->vertices[bfield->indices[3 * i + 1]];
+        const Vertex2D *v3 = &bfield->vertices[bfield->indices[3 * i + 2]];
+
+        aabss[i].max_r = fmax(aabss[i].max_r, v1->r);
+        aabss[i].max_r = fmax(aabss[i].max_r, v2->r);
+        aabss[i].max_r = fmax(aabss[i].max_r, v3->r);
+
+        aabss[i].min_r = fmin(aabss[i].min_r, v1->r);
+        aabss[i].min_r = fmin(aabss[i].min_r, v2->r);
+        aabss[i].min_r = fmin(aabss[i].min_r, v3->r);
+
+        aabss[i].max_z = fmax(aabss[i].max_z, v1->z);
+        aabss[i].max_z = fmax(aabss[i].max_z, v2->z);
+        aabss[i].max_z = fmax(aabss[i].max_z, v3->z);
+
+        aabss[i].min_z = fmin(aabss[i].min_z, v1->z);
+        aabss[i].min_z = fmin(aabss[i].min_z, v2->z);
+        aabss[i].min_z = fmin(aabss[i].min_z, v3->z);
+
+        centers[2 * i + 0] = (v1->r + v2->r + v3->r) / 3.0;
+        centers[2 * i + 1] = (v1->z + v2->z + v3->z) / 3.0;
+    }
+
+    err = bah_create(&bfield->bah, bfield->triangle_count, aabss, centers);
+    free(aabss);
+    free(centers);
+    
+    ALLOC_ERR_CHECK;
+
     /* neighbors[3 * t + k] is the triangle across the edge opposite vertex k
      * of triangle t, or MESH_INDEX_NONE on the boundary. With
      * A = (r, z), B = (r+1, z), C = (r, z+1), D = (r+1, z+1):
@@ -157,11 +208,7 @@ int BfieldMesh2D_init(
      */
     bfield->neighbors =
         xmalloc(&err, 3 * bfield->triangle_count * sizeof(mesh_index_t));
-    if (err)
-    {
-        BfieldMesh2D_free(bfield);
-        return err;
-    }
+    ALLOC_ERR_CHECK
     for (size_t r = 0; r < nr - 1; r++)
     {
         for (size_t z = 0; z < nz - 1; z++)
@@ -194,6 +241,8 @@ void BfieldMesh2D_free(BfieldMesh2D *bfield)
     free(bfield->vertices);
     free(bfield->indices);
     free(bfield->neighbors);
+
+    bah_free(&bfield->bah);
 }
 
 void BfieldMesh2D_offload(BfieldMesh2D *bfield)
@@ -205,63 +254,10 @@ void BfieldMesh2D_offload(BfieldMesh2D *bfield)
         bfield->neighbors [0:3 * bfield->triangle_count])
 }
 
-static void get_barycentric(
-    real r, real z, const Vertex2D *v1, const Vertex2D *v2, const Vertex2D *v3,
-    real barycentric[3])
-{
-    // Maybe save det on the triangle as it is being re calculated constantlly?
-    real det =
-        (v2->z - v3->z) * (v1->r - v3->r) + (v3->r - v2->r) * (v1->z - v3->z);
-    real inv_det = 1.0 / det;
-
-    // Degenerate triangle
-    if (fabs(det) < 1e-14)
-    {
-        // TODO: this is not entirely correct if the triangle is very thin
-        // and the bfield values at the different ends differ.
-        barycentric[0] = 1.0 / 3.0;
-        barycentric[1] = 1.0 / 3.0;
-        barycentric[2] = 1.0 / 3.0;
-        return;
-    }
-
-    barycentric[0] =
-        ((v2->z - v3->z) * (r - v3->r) + (v3->r - v2->r) * (z - v3->z)) *
-        inv_det;
-    barycentric[1] =
-        ((v3->z - v1->z) * (r - v3->r) + (v1->r - v3->r) * (z - v3->z)) *
-        inv_det;
-    barycentric[2] = 1.0 - barycentric[0] - barycentric[1];
-}
-
-//  Barycentric Coordinate Point-in-Triangle Test.
-static bool point_triangle_intersects(
-    real r, real z, const Vertex2D *v1, const Vertex2D *v2, const Vertex2D *v3,
-    real barycentric[3])
-{
-    get_barycentric(r, z, v1, v2, v3, barycentric);
-    const real eps = 1e-12;
-    return barycentric[0] >= -eps && barycentric[1] >= -eps &&
-           barycentric[2] >= -eps;
-}
-
-// TODO: remove old brute-force search or use it as a fallback?
 static mesh_index_t point_mesh_intersection(
     real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
 {
-    for (mesh_index_t i = 0; i < bfield->triangle_count; i++)
-    {
-        const Vertex2D *v1 = &bfield->vertices[bfield->indices[3 * i + 0]];
-        const Vertex2D *v2 = &bfield->vertices[bfield->indices[3 * i + 1]];
-        const Vertex2D *v3 = &bfield->vertices[bfield->indices[3 * i + 2]];
-        if (!point_triangle_intersects(r, z, v1, v2, v3, barycentric))
-            continue;
-
-        return i;
-    }
-
-    // No triangle found!
-    return MESH_INDEX_NONE;
+    return bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
 }
 
 /** Finds the triangle containing (r, z) and the barycentric coordinates of the
@@ -269,9 +265,14 @@ static mesh_index_t point_mesh_intersection(
 static mesh_index_t
 locate(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
 {
+    // TEMP FOR TESTING: 
+    mesh_index_t id = bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
+    if (id == MESH_INDEX_NONE)
+        return MESH_INDEX_NONE;
+        
     const real target[2] = {r, z};
     // TODO: choose a better starting idx
-    const mesh_index_t id = walk(bfield, 0, target);
+    id = walk(bfield, id, target);
     if (id == MESH_INDEX_NONE)
         return MESH_INDEX_NONE;
 

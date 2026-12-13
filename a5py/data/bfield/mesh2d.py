@@ -16,7 +16,19 @@ from a5py.data.access import InputVariant, Leaf, TreeMixin
 
 
 MeshIndex = ctypes.c_uint
-"""Matches ``mesh_index_t`` in bfield_data.h."""
+BAHNodeIndex = ctypes.c_uint
+"""Matches ``mesh_index_t`` and ``bah_node_index_t`` in bah_data.h."""
+
+class BAH(ctypes.Structure):
+    """Python wrapper for the BAH struct in bah_data.h."""
+
+    _fields_ = [
+        # TODO point to nodes actual data structure
+        ("nodes", ctypes.c_void_p),
+        ("triangle_ids", ctypes.POINTER(BAHNodeIndex)),
+        ("node_count", BAHNodeIndex),
+        ("tirangle_count", MeshIndex),
+    ]
 
 
 # pylint: disable=too-few-public-methods
@@ -43,6 +55,7 @@ class Struct(DataStruct):
         ("vertices", ctypes.POINTER(Vertex2D)),
         ("indices", ctypes.POINTER(MeshIndex)),
         ("neighbors", ctypes.POINTER(MeshIndex)),
+        ("bah", BAH),
         ("vertex_count", ctypes.c_size_t),
         ("triangle_count", ctypes.c_size_t),
     ]

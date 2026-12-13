@@ -5,8 +5,10 @@
 #ifndef BFIELD_DATA_H
 #define BFIELD_DATA_H
 
-#include "interp_data.h"
 #include "defines.h"
+#include "interp_data.h"
+
+#include "bah_data.h"
 
 /**
  * Magnetic field types.
@@ -77,23 +79,6 @@ typedef struct
     real coefficients[13];
 } BfieldAnalytical;
 
-/** Index type for mesh vertices and triangles. */
-typedef unsigned int mesh_index_t;
-
-/** Marks a missing index, e.g. no neighbour across a boundary edge. */
-#define MESH_INDEX_NONE ((mesh_index_t)(-1))
-
-/**
- * Mesh vertex: its position and the field values tabulated at it.
- */
-typedef struct Vertex2D {
-    real r, z;   /**< Vertex (R, z) coordinates [m].                       */
-    real psi;    /**< Poloidal flux [Wb/rad].                              */
-    real br, bz; /**< R and z components of B [T].                         */
-    real bphi;   /**< phi component of B [T].                              */
-} Vertex2D;
-
-
 /**
  * Spline-interpolated 2D magnetic field data.
  */
@@ -133,10 +118,11 @@ typedef struct
     Vertex2D *vertices;      /**< Mesh vertices and field values.      */
     mesh_index_t *indices;   /**< Vertex indices, 3 per triangle.      */
     mesh_index_t *neighbors; /**< Neighbour triangles, 3 per triangle. */
+    BAH bah;                 /**< Acceleration structure to speed up 
+                                  random triangle intersections        */
     size_t vertex_count;     /**< Number of vertices.                  */
     size_t triangle_count;   /**< Number of triangles.                 */
 } BfieldMesh2D;
-
 
 /**
  * Spline-interpolated stellarator magnetic field data.
