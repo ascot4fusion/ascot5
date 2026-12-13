@@ -43,12 +43,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(efield, bfield)
  * @param bfield The magnetic field data.
  *        This is required as the electric field may be a function of normalized
  *        poloidal flux.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Efield_eval_e(
-    real e[3], real r, real phi, real z, real t, Efield *efield,
-    Bfield *bfield);
+    real e[3], real r, real phi, real z, real t, Efield *efield, Bfield *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 #endif

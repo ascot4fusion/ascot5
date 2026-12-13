@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 from a5py.libascot import LIBASCOT, init_fun
 from a5py.data.bfield import Bfield
+from a5py.data.bfield.mesh2d import MeshIndex
 
 init_fun(
     "Bfield_eval_psi",
@@ -13,6 +14,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -24,6 +26,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -51,6 +54,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -62,6 +66,7 @@ init_fun(
     ct.c_double,
     ct.c_double,
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -93,6 +98,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err0:
                 assert np.allclose(psi, 1)
@@ -114,6 +120,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err or err0:
                 assert np.allclose(psidpsi[i, :], [1, 0, 0, 0])
@@ -156,6 +163,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err or err0:
                 assert np.allclose(bvec, [1., 1., 1.])
@@ -169,6 +177,7 @@ class Helpers:
                 z[i],
                 t[i],
                 ct.byref(obj),
+                None,
             )
             if err or err0:
                 assert np.allclose(bdb[:3], [1., 1., 1.])

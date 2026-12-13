@@ -14,57 +14,6 @@
 
 #include <stdbool.h>
 
-/* Returns the neighbour slot to cross, or -1 if target is inside (or on an
- * edge). */
-static int walk_step(
-    const BfieldMesh2D *mesh, const mesh_index_t cur, const real target[2])
-{
-    int best = -1;
-    real max_d = 0;
-    for (int i = 0; i < 3; i++)
-    {
-        const Vertex2D *a = &mesh->vertices[mesh->indices[3 * cur + i]];
-        const Vertex2D *b =
-            &mesh->vertices[mesh->indices[3 * cur + (i + 1) % 3]];
-
-        const real ax = a->r, ay = a->z;
-        const real bx = b->r, by = b->z;
-        // outward for counter-clockwise
-        // TODO: precompute normalized constant, check a few commits back
-        const real nx = by - ay, ny = -(bx - ax);
-        const real d =
-            (nx * (target[0] - ax) + ny * (target[1] - ay)) / hypot(nx, ny);
-        if (d > max_d)
-        {
-            max_d = d;
-            best = (i + 2) % 3;
-        }
-    }
-    return best;
-}
-
-/** Walks from triangle cur towards target. Returns the triangle containing
- * target, or `MESH_INDEX_NONE` if target is outside the mesh. */
-static mesh_index_t
-walk(const BfieldMesh2D *mesh, mesh_index_t cur, const real target[2])
-{
-    // TODO: step limit if we hit some float funkiness or something
-    while (1)
-    {
-        const int next = walk_step(mesh, cur, target);
-        if (next == -1)
-        {
-            return cur;
-        }
-        const mesh_index_t next_idx = mesh->neighbors[3 * cur + next];
-        if (next_idx == MESH_INDEX_NONE)
-        {
-            return MESH_INDEX_NONE;
-        }
-        cur = next_idx;
-    }
-}
-
 #define ALLOC_ERR_CHECK                                                        \
     if (err)                                                                   \
     {                                                                          \
@@ -260,21 +209,92 @@ static mesh_index_t point_mesh_intersection(
     return bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
 }
 
-/** Finds the triangle containing (r, z) and the barycentric coordinates of the
- * point in it. Returns MESH_INDEX_NONE if the point is outside the mesh. */
-static mesh_index_t
-locate(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
+/* Returns the neighbor slot to cross, or -1 if target is inside or within
+ * a tolerance. The neighbor is chosen to be one that maximizes the signed
+ * distance to the shared edge. */
+static int walk_step(
+    const BfieldMesh2D *mesh, const mesh_index_t cur, const real target[2])
 {
-    // TEMP FOR TESTING: 
-    mesh_index_t id = bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
-    if (id == MESH_INDEX_NONE)
-        return MESH_INDEX_NONE;
-        
+    int best = -1;
+    // Starting from the tolerance instead of zero prevents round-off from
+    // placing a point on a shared edge outside of both triangles, which would
+    // make the walk bounce between the two forever.
+    real max_d = 1e-12;
+    for (int i = 0; i < 3; i++)
+    {
+        const Vertex2D *a = &mesh->vertices[mesh->indices[3 * cur + i]];
+        const Vertex2D *b =
+            &mesh->vertices[mesh->indices[3 * cur + (i + 1) % 3]];
+
+        const real ax = a->r, ay = a->z;
+        const real bx = b->r, by = b->z;
+        // outward for counter-clockwise
+        // TODO: precompute normalized constant, check a few commits back
+        const real nx = by - ay, ny = -(bx - ax);
+        const real d =
+            (nx * (target[0] - ax) + ny * (target[1] - ay)) / hypot(nx, ny);
+        if (d > max_d)
+        {
+            max_d = d;
+            best = (i + 2) % 3;
+        }
+    }
+    return best;
+}
+
+/** Walks from triangle cur towards target. Returns the triangle containing
+ * target, or `MESH_INDEX_NONE` if target is outside the mesh. */
+static mesh_index_t
+walk(const BfieldMesh2D *mesh, mesh_index_t cur, const real target[2])
+{
+    // A walk that visits more triangles than there are in the mesh is cycling.
+    for (size_t i = 0; i < mesh->triangle_count; i++)
+    {
+        const int next = walk_step(mesh, cur, target);
+        if (next == -1)
+        {
+            return cur;
+        }
+        const mesh_index_t next_idx = mesh->neighbors[3 * cur + next];
+        if (next_idx == MESH_INDEX_NONE)
+        {
+            return MESH_INDEX_NONE;
+        }
+        cur = next_idx;
+    }
+    real berycentric[3];
+    return bah_intersect(target[0], target[1], &mesh->bah, mesh->vertices, mesh->indices, berycentric);
+}
+
+/** Finds the triangle containing (r, z) and the barycentric coordinates of the
+ * point in it. Returns MESH_INDEX_NONE if the point is outside the mesh.
+ *
+ * The search starts from the triangle in mesh_hint, which is then updated to
+ * the triangle that was found. The hint is left as is if the point is outside
+ * the mesh. If mesh_hint is NULL or not a valid triangle, the search starts
+ * from the first triangle. */
+static mesh_index_t locate(
+    real r, real z, const BfieldMesh2D *bfield, mesh_index_t *mesh_hint,
+    real barycentric[3])
+{       
     const real target[2] = {r, z};
-    // TODO: choose a better starting idx
-    id = walk(bfield, id, target);
+    mesh_index_t start = 0;
+    if (mesh_hint != NULL && *mesh_hint < bfield->triangle_count)
+        start = *mesh_hint;
+    else {   
+        mesh_index_t id = bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
+        if (id == MESH_INDEX_NONE)
+            return MESH_INDEX_NONE;
+        if (mesh_hint != NULL)
+            *mesh_hint = id;
+        return id;
+    }
+
+    const mesh_index_t id = walk(bfield, start, target);
     if (id == MESH_INDEX_NONE)
         return MESH_INDEX_NONE;
+    if (mesh_hint != NULL)
+        *mesh_hint = id;
 
     get_barycentric(
         r, z, &bfield->vertices[bfield->indices[3 * id + 0]],
@@ -291,10 +311,11 @@ locate(real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
  *           + (v2->bx - v3->bx) * (v1->r - v3->r)) * inv_det;
  */
 
-err_t BfieldMesh2D_eval_psi(real psi[1], real r, real z, BfieldMesh2D *bfield)
+err_t BfieldMesh2D_eval_psi(
+    real psi[1], real r, real z, BfieldMesh2D *bfield, mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
@@ -309,10 +330,11 @@ err_t BfieldMesh2D_eval_psi(real psi[1], real r, real z, BfieldMesh2D *bfield)
 }
 
 err_t BfieldMesh2D_eval_psi_dpsi(
-    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield)
+    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield,
+    mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
@@ -343,11 +365,11 @@ err_t BfieldMesh2D_eval_psi_dpsi(
     return 0;
 }
 
-// 2.5 hrs
-err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
+err_t BfieldMesh2D_eval_b(
+    real b[3], real r, real z, BfieldMesh2D *bfield, mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 
@@ -383,10 +405,11 @@ err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield)
 }
 
 err_t BfieldMesh2D_eval_b_db(
-    real b_db[12], real r, real z, BfieldMesh2D *bfield)
+    real b_db[12], real r, real z, BfieldMesh2D *bfield,
+    mesh_index_t *mesh_hint)
 {
     real barycentric[3];
-    const mesh_index_t id = locate(r, z, bfield, barycentric);
+    const mesh_index_t id = locate(r, z, bfield, mesh_hint, barycentric);
     if (id == MESH_INDEX_NONE)
         return ERR_INTERPOLATED_OUTSIDE_RANGE;
 

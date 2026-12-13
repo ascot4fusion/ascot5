@@ -159,7 +159,8 @@ void rfof_resonance_check_and_kick_gc(
                at least when cumulated, grows intolerable.                    */
             real psi, B, Ekin, vnorm, P_phi, v_par, v_perp, gyrof, tauB;
             Bfield_eval_psi(
-                &psi, p->r[i], p->phi[i], p->z[i], p->time[i], bfield);
+                &psi, p->r[i], p->phi[i], p->z[i], p->time[i], bfield,
+                &p->mesh_hint[i]);
             psi *= CONST_2PI; // librfof is COCOS 13
             B = math_normc(p->br[i], p->bphi[i], p->bz[i]);
             v_par = p->ppar[i] / p->mass;

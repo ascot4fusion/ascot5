@@ -42,7 +42,8 @@ void Efield_offload(Efield *efield)
 }
 
 err_t Efield_eval_e(
-    real e[3], real r, real phi, real z, real t, Efield *efield, Bfield *bfield)
+    real e[3], real r, real phi, real z, real t, Efield *efield, Bfield *bfield,
+    mesh_index_t *mesh_hint)
 {
     err_t err = 0;
     switch (efield->type)
@@ -52,7 +53,7 @@ err_t Efield_eval_e(
         break;
     case EFIELD_POTENTIAL1D:
         err = EfieldPotential1D_eval_e(
-            e, r, phi, z, t, efield->potential1d, bfield);
+            e, r, phi, z, t, efield->potential1d, bfield, mesh_hint);
         break;
     case EFIELD_POTENTIAL2D:
         err = EfieldPotential2D_eval_e(e, r, z, efield->potential2d);

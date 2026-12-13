@@ -56,13 +56,13 @@ void step_go_vpa(
             {
                 errflag = Bfield_eval_b(
                     Brpz, posrpz[0], posrpz[1], posrpz[2], t0 + h[i] / 2.0,
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Efield_eval_e(
                     Erpz, posrpz[0], posrpz[1], posrpz[2], t0 + h[i] / 2.0,
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
 
             real fposxyz[3]; // final position in cartesian coordinates
@@ -149,13 +149,14 @@ void step_go_vpa(
             if (!errflag)
             {
                 errflag = Bfield_eval_b_db(
-                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i],
-                    bfield);
+                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
-                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield);
+                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -262,7 +263,7 @@ void step_go_vpa_mhd(
             {
                 errflag = Efield_eval_e(
                     Erpz, posrpz[0], posrpz[1], posrpz[2], t0 + h[i] / 2,
-                    efield, bfield);
+                    efield, bfield, &mrk->mesh_hint[i]);
             }
 
             int pertonly = 0;
@@ -271,7 +272,7 @@ void step_go_vpa_mhd(
                 errflag = Mhd_eval_perturbation(
                     Brpz, Epert, Psi, posrpz[0], posrpz[1], posrpz[2],
                     t0 + h[i] / 2, pertonly, MHD_INCLUDE_ALL, mhd, bfield,
-                    boozer);
+                    boozer, &mrk->mesh_hint[i]);
             }
             Erpz[0] += Epert[0];
             Erpz[1] += Epert[1];
@@ -360,13 +361,14 @@ void step_go_vpa_mhd(
             if (!errflag)
             {
                 errflag = Bfield_eval_b_db(
-                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i],
-                    bfield);
+                    b_db, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
-                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield);
+                    psi, mrk->r[i], mrk->phi[i], mrk->z[i], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {

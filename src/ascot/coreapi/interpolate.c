@@ -67,7 +67,10 @@ void ascot_interpolate(
             alpha_dalpha[5], Phi_dPhi[5];
         int psi_valid = 0, rho_valid = 0;
         int n_species, isinside;
-        if (bfield && !Bfield_eval_b_db(Bq, R[k], phi[k], z[k], t[k], bfield))
+        // TODO: calculate using acceleration structure
+        mesh_index_t mesh_hint = 0; // Shared as the point is the same
+        if (bfield &&
+            !Bfield_eval_b_db(Bq, R[k], phi[k], z[k], t[k], bfield, &mesh_hint))
         {
             STORE(0, k, Bq[0], B);
             STORE(1, k, Bq[1], B);
@@ -82,8 +85,8 @@ void ascot_interpolate(
             STORE(7, k, Bq[10], Bjac);
             STORE(8, k, Bq[11], Bjac);
         }
-        if (bfield &&
-            !Bfield_eval_psi_dpsi(psival, R[k], phi[k], z[k], t[k], bfield))
+        if (bfield && !Bfield_eval_psi_dpsi(
+                          psival, R[k], phi[k], z[k], t[k], bfield, &mesh_hint))
         {
             psi_valid = 1;
             STORE(0, k, psival[0], psi);
@@ -98,7 +101,8 @@ void ascot_interpolate(
             STORE(1, k, rhoval[1], rho);
         }
         if (efield && bfield &&
-            !Efield_eval_e(Eq, R[k], phi[k], z[k], t[k], efield, bfield))
+            !Efield_eval_e(
+                Eq, R[k], phi[k], z[k], t[k], efield, bfield, &mesh_hint))
         {
             STORE(0, k, Eq[0], E);
             STORE(1, k, Eq[1], E);
@@ -136,7 +140,7 @@ void ascot_interpolate(
         if (boozer && bfield &&
             !Boozer_map_coordinates(
                 psithetazeta, &isinside, R[k], phi[k], z[k], t[k], boozer,
-                bfield))
+                bfield, &mesh_hint))
         {
             if (isinside)
             {
@@ -153,7 +157,7 @@ void ascot_interpolate(
         if (mhd && boozer && bfield &&
             !Mhd_eval_alpha_Phi(
                 alpha_dalpha, Phi_dPhi, R[k], phi[k], z[k], t[k], modenumber,
-                mhd, bfield, boozer))
+                mhd, bfield, boozer, &mesh_hint))
         {
             STORE(0, k, alpha_dalpha[0], alpha);
             STORE(1, k, alpha_dalpha[2], alpha);
@@ -169,7 +173,8 @@ void ascot_interpolate(
         if (mhd && boozer && bfield &&
             !Mhd_eval_perturbation(
                 bpert, epert, Phipert, R[k], phi[k], z[k], t[k],
-                ONLY_PERTURBATIONS, modenumber, mhd, bfield, boozer))
+                ONLY_PERTURBATIONS, modenumber, mhd, bfield, boozer,
+                &mesh_hint))
         {
             STORE(0, k, bpert[0], mhd_b);
             STORE(1, k, bpert[1], mhd_b);
@@ -302,7 +307,7 @@ void ascot_eval_rfof(
         for (int k = 0; k < Neval; k++)
         {
             real B[3];
-            if (Bfield_eval_b(B, R[k], phi[k], z[k], t[k], bfield))
+            if (Bfield_eval_b(B, R[k], phi[k], z[k], t[k], bfield, NULL))
             {
                 continue;
             }

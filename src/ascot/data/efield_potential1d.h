@@ -53,12 +53,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield, efield)
  * @param t Time coordinate of the query point [s].
  * @param efield The electric field data.
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t EfieldPotential1D_eval_e(
     real e[3], real r, real phi, real z, real t, EfieldPotential1D *efield,
-    Bfield *bfield);
+    Bfield *bfield, mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 #endif

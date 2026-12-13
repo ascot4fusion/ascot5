@@ -66,10 +66,13 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param r R coordinate of the query point [m].
  * @param z z coordinate of the query point [m].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
-err_t BfieldMesh2D_eval_psi(real psi[1], real r, real z, BfieldMesh2D *bfield);
+err_t BfieldMesh2D_eval_psi(
+    real psi[1], real r, real z, BfieldMesh2D *bfield, mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
@@ -81,11 +84,14 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param r R coordinate of the query point [m].
  * @param z z coordinate of the query point [m].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t BfieldMesh2D_eval_psi_dpsi(
-    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield);
+    real psi_dpsi[4], real r, real z, BfieldMesh2D *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
@@ -97,10 +103,13 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * @param r R coordinate of the query point [m].
  * @param z z coordinate of the query point [m].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
-err_t BfieldMesh2D_eval_b(real b[3], real r, real z, BfieldMesh2D *bfield);
+err_t BfieldMesh2D_eval_b(
+    real b[3], real r, real z, BfieldMesh2D *bfield, mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
@@ -108,16 +117,19 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
  * Evaluate magnetic field vector and its derivatives.
  *
  * @param b_db Evaluated magnetic field vector and its derivatives [T].
- *        Layout: [br, bphi, bz, dbr/dr, dbr/dphi, dbrdz, dbphi/dr, dbphi/dphi,
- *        dbphi/dz, dbz/dr, dbz/dphi, dbz/dz].
+ *        Layout: [br, bphi, bz, dbr/dr, dbr/dphi, dbr/dz, dbphi/dr,
+ *        dbphi/dphi, dbphi/dz, dbz/dr, dbz/dphi, dbz/dz].
  * @param r R coordinate of the query point [m].
  * @param z z coordinate of the query point [m].
  * @param bfield The magnetic field data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t BfieldMesh2D_eval_b_db(
-    real b_db[12], real r, real z, BfieldMesh2D *bfield);
+    real b_db[12], real r, real z, BfieldMesh2D *bfield,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(bfield)
