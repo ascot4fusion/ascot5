@@ -1,6 +1,6 @@
 /**
- * @file bfield_data.h
- * Magnetic field data structures.
+ * @file bah_data.h
+ * Bounding area hierarchy data structures.
  */
 #ifndef BAH_DATA_H
 #define BAH_DATA_H
@@ -16,7 +16,9 @@ typedef struct Vertex2D
     real bphi;   /**< phi component of B [T].                              */
 } Vertex2D;
 
-// Axis aligned bounding square
+/**
+ * Axis aligned bounding square
+ */
 typedef struct
 {
     real min_r, min_z;
@@ -26,13 +28,18 @@ typedef struct
 /** Index type for mesh vertices and triangles. */
 typedef unsigned int mesh_index_t;
 
+/** Index type for BAH node indices. */
 typedef unsigned int bah_node_index_t;
 
 /** Marks a missing index, e.g. no neighbour across a boundary edge. */
 #define MESH_INDEX_NONE ((mesh_index_t)(-1))
 
+/** Default AABS that represents an empty AABS */
 #define DEFAULT_AABS ((AABS){FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX})
 
+/**
+ * Node of an BAH tree
+ */
 typedef struct
 {
     AABS aabs;
@@ -41,7 +48,9 @@ typedef struct
     mesh_index_t triangle_count;
 } BAH_Node;
 
-// Bounding Area Hierarchy
+/**
+ * Bounding Area Hierarchy: used for accelerating triangle point intersections
+ */
 typedef struct
 {
     BAH_Node *nodes;

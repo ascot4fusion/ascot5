@@ -1,7 +1,14 @@
+/**
+ * Implements "bah.h".
+ */
+
 #include "bah.h"
 #include <stdbool.h>
 #include <math.h>
 
+/**
+ * The partition point the BAH creation algorithm will use
+ */
 typedef struct
 {
     int axis;
@@ -51,7 +58,6 @@ void get_barycentric(
     barycentric[2] = 1.0 - barycentric[0] - barycentric[1];
 }
 
-//  Barycentric Coordinate Point-in-Triangle Test.
 bool point_triangle_intersects(
     real r, real z, const Vertex2D *v1, const Vertex2D *v2, const Vertex2D *v3,
     real barycentric[3])
@@ -62,10 +68,14 @@ bool point_triangle_intersects(
            barycentric[2] >= -eps;
 }
 
+/**
+ * Split using the largest axis
+ * Usually performs poorly compared to other methods but is very fast to create
+ */
 Partition spatial_median_split(
     bah_node_index_t node_idx, const BAH *bah, const real *centers)
 {
-    // split based on the aabb spanning the centers
+    // split based on the aabs spanning the centers
     AABS aabb = DEFAULT_AABS;
     bah_node_index_t start = bah->nodes[node_idx].index;
     bah_node_index_t count = bah->nodes[node_idx].triangle_count;
@@ -99,6 +109,9 @@ Partition spatial_median_split(
     return (Partition){splitAxis, center};
 }
 
+/**
+ * Split the current node in to children if possible and beneficial
+ */
 void split(
     BAH *bah, bah_node_index_t node_idx, int depth, const AABS *aabbs,
     const real *centers)
@@ -133,17 +146,17 @@ void split(
         child->triangle_count++;
         grow_aabs(&child->aabs, &aabbs[t]);
 
-        // Order the objects to match up with split
+        // Order the triangles to match up with split
         if (in_A)
         {
             // We know that swap is not in A, because it is at is end
             // This means that it has to be in B or is not yet decided
             // So it's safe to swap it
-            // It also MUST be valid index because otherwise childA
+            // It also MUST be valid index because otherwise child_A
             // would have contained an invalid amount of objects
             bah_node_index_t swap = child->index + child->triangle_count - 1;
             // Put the new object in swap's place
-            // NOTE: swap == i + object_index, but this dosen't cause problems
+            // NOTE: can be: swap == i + triangle_index, but this doesn't cause problems
             mesh_index_t tmp = bah->triangles_ids[i + triangle_index];
             bah->triangles_ids[i + triangle_index] = bah->triangles_ids[swap];
             bah->triangles_ids[swap] = tmp;

@@ -46,7 +46,8 @@ int BfieldMesh2D_init(
  * Free allocated resources
  *
  * The vertex, index and neighbour arrays are freed.
- *
+ * The BAH struct is also freed.
+ * 
  * @param bfield The struct whose fields are deallocated.
  */
 void BfieldMesh2D_free(BfieldMesh2D *bfield);
