@@ -23,7 +23,9 @@ class BfieldToQuadtree(InputTemplate):
         axisrz,
         psilimits,
         residual: bool = False,
-        tolerances=None,
+        psi_tolerance: float = 1e-6,
+        b_tolerance: float = 1e-5,
+        jac_tolerance: float = 1e-4,
         split1=None,
         split2=None,
     ):
@@ -65,10 +67,14 @@ class BfieldToQuadtree(InputTemplate):
             not agree with psi within the tolerance of B. Storing the residual
             reproduces the field but doubles the size of the tree, and the
             field is no longer divergence-free.
-        tolerances : dict, *optional*
-            Maximum errors ``"psi"``, ``"b"`` and ``"jac"``; see
-            :data:`a5py.physlib.quadtree2d.TOLERANCES` for the defaults and
-            normalizations.
+        psi_tolerance : float, *optional*
+            Maximum error of psi relative to
+            :math:`|\psi_\mathrm{sep} - \psi_\mathrm{axis}|`.
+        b_tolerance : float, *optional*
+            Maximum error of :math:`\mathbf{B}` relative to :math:`|B|`.
+        jac_tolerance : float, *optional*
+            Maximum error of :math:`\nabla\mathbf{B}` relative to
+            :math:`|B|` / 1 m.
         split1 : array_like (n, 2), *optional*
             Coarse cells :math:`(i, j)` that are always split into 8 x 8
             level-1 cells; cell :math:`(i, j)` spans
@@ -85,9 +91,10 @@ class BfieldToQuadtree(InputTemplate):
             axisrz = v.validate("axisrz", axisrz, (2,), "m")
             psilimits = v.validate("psilimits", psilimits, (2,), "Wb/rad")
 
-        def evaluate_tree(tree, r, z):
+        def evaluate_tree(root, tab1, c0, cn, r, z):
             leaf = ascot.data.create_bfieldquadtree2d(
-                rlim, zlim, axisrz, psilimits, *tree, preview=True,
+                rlim, zlim, axisrz, psilimits, root, tab1, c0, cn,
+                preview=True,
                 )
             return np.column_stack([q.v for q in evaluate(
                 r * unyt.m, 0 * unyt.rad, z * unyt.m, 0 * unyt.s, "psi", "br",
@@ -95,17 +102,20 @@ class BfieldToQuadtree(InputTemplate):
                 "bzdz", bfield=leaf,
                 )])
 
-        tree, self.report = quadtree2d.build_quadtree2d(
+        root, tab1, c0, cn, self.report = quadtree2d.build_quadtree2d(
             field, rlim.v, zlim.v, nx0, ny0, psilimits.v, evaluate_tree,
-            residual=residual, tolerances=tolerances, split1=split1,
-            split2=split2,
+            psi_tolerance, b_tolerance, jac_tolerance, residual=residual,
+            split1=split1, split2=split2,
             )
         data = {
             "rlim": rlim,
             "zlim": zlim,
             "axisrz": axisrz,
             "psilimits": psilimits,
-            **tree._asdict(),
+            "root": root,
+            "tab1": tab1,
+            "c0": c0,
+            "cn": cn,
         }
         super().__init__(ascot, "bfieldquadtree2d", data)
 
@@ -126,7 +136,9 @@ class GriddedBfieldToQuadtree(BfieldToQuadtree):
         psilimits,
         br=None,
         bz=None,
-        tolerances=None,
+        psi_tolerance: float = 1e-6,
+        b_tolerance: float = 1e-5,
+        jac_tolerance: float = 1e-4,
         split1=None,
         split2=None,
     ):
@@ -161,7 +173,7 @@ class GriddedBfieldToQuadtree(BfieldToQuadtree):
             :class:`.BfieldSpline2D`.
         bz : array_like (nr, nz), *optional*
             Non-equilibrium :math:`B_z` added to the part given by psi.
-        tolerances : dict, *optional*
+        psi_tolerance, b_tolerance, jac_tolerance : float, *optional*
             See :class:`BfieldToQuadtree`.
         split1 : array_like (n, 2), *optional*
             See :class:`BfieldToQuadtree`.
@@ -200,6 +212,7 @@ class GriddedBfieldToQuadtree(BfieldToQuadtree):
 
         super().__init__(
             ascot, field, rgrid[[0, -1]], zgrid[[0, -1]], nx0, ny0, axisrz,
-            psilimits, residual=residual, tolerances=tolerances,
+            psilimits, residual=residual, psi_tolerance=psi_tolerance,
+            b_tolerance=b_tolerance, jac_tolerance=jac_tolerance,
             split1=split1, split2=split2,
             )

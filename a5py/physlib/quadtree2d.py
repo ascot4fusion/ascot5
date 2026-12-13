@@ -1,55 +1,31 @@
 """Builder for the adaptive spline tree of :class:`.BfieldQuadtree2D`.
 
-The tree is a hierarchical cubic B-spline on three levels. The box is divided
-into ``nx0`` x ``ny0`` coarse cells, any of which can be split into a patch of
-8 x 8 level-1 cells, any of which can again be split into a patch of 8 x 8
-level-2 cells. A level-1 or level-2 B-spline is used only if its whole 4 x 4
-cell support lies in split cells, which keeps the sum of the levels C2
-everywhere. Each level fits what the coarser levels leave, and the sum is
-stored at the corners of every cell as ``(f, f_RR, f_zz, f_RRzz)``, which the C
-code interpolates as a compact bicubic spline.
-
-:func:`build_quadtree2d` splits the cells where the tree differs from the given
-field by more than the tolerances.
+The tree is a hierarchical cubic B-spline, consisting of three different resolutions.
+The base resolution can be set to be whatever (e.g. 80x100), after which every cell
+can be individually refined into a 8x8 cell. If necessary, each of those cells can
+further be refined to 8x8 cells.
 """
-from typing import Callable, NamedTuple, Optional
+from typing import Callable, Optional
 
 import numpy as np
 from scipy import linalg, sparse
 from scipy.sparse import linalg as spla
 
 DIM = 8                # Cells per patch edge
-NPT = DIM + 1          # Points per patch edge
 NCHILD = DIM * DIM     # Cells per patch
 MAX_PASSES = 10
 
-TOLERANCES = {"psi": 1e-6, "b": 1e-5, "jac": 1e-4}
-"""Default maximum errors of :func:`build_quadtree2d`.
-
-``psi``: abs(delta psi) / abs(psi_sep - psi_axis).
-``b``: abs(delta B) / abs(B).
-``jac``: 1 m * abs(delta grad B) / abs(B).
-"""
-
-Field = Callable[[np.ndarray, np.ndarray], np.ndarray]
 """``field(r, z)`` returning ``(psi, B_R, B_phi, B_z)`` at points ``(n,)``
 as an array ``(n, 4)``."""
+Field = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
 # Weights of the B-splines centred at knots (k, l) of a level
 Weights = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
 
-class QuadtreeArrays(NamedTuple):
-    """The arrays of :class:`.BfieldQuadtree2D`."""
-
-    root: np.ndarray
-    tab1: np.ndarray
-    c0: np.ndarray
-    cn: np.ndarray
-
-
 def _morton2d(i: np.ndarray, j: np.ndarray) -> np.ndarray:
-    """Return the Morton (Z-order) keys of non-negative integers ``(i, j)``."""
+    """Return the Z-order keys of non-negative integers ``(i, j)``. 
+    Used for cache alignment"""
 
     def split_bits(v: np.ndarray) -> np.ndarray:
         v = np.asarray(v, dtype=np.uint64)
@@ -154,7 +130,7 @@ def _active_knots(
     patches if the patches of its four corner cells exist.
     """
     stride = DIM * ny + 1
-    offset = np.arange(NPT)
+    offset = np.arange(DIM + 1)
     keys = np.unique(
         (patches[:, 0, None, None] * DIM + offset[:, None]) * stride
         + patches[:, 1, None, None] * DIM + offset[None, :]
@@ -295,7 +271,7 @@ def fit_quadtree2d(
         ny0: int,
         split1: np.ndarray,
         split2: np.ndarray,
-        ) -> QuadtreeArrays:
+        ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Fit a tree with the given split cells to the target.
 
     Parameters
@@ -315,8 +291,8 @@ def fit_quadtree2d(
 
     Returns
     -------
-    tree : QuadtreeArrays
-        The tree.
+    root, tab1, c0, cn : np.ndarray
+        The arrays of :class:`.BfieldQuadtree2D`.
     """
     if nx0 < 4 or ny0 < 4:
         raise ValueError(f"nx0 and ny0 must be at least 4, got {nx0}, {ny0}.")
@@ -362,20 +338,22 @@ def fit_quadtree2d(
     level1 = fit_level(cells1, DIM, [(level0, 1)])
     level2 = fit_level(cells2, DIM**2, [(level0, 1), (level1, DIM)])
 
-    t = np.linspace(0.0, 1.0, NPT)
+    t = np.linspace(0.0, 1.0, DIM + 1)
     c0 = _corner_data(w0, *h0)
-    cn = np.empty((cells1.shape[0] + cells2.shape[0], NPT, NPT, nfield, 4))
-    t1 = np.broadcast_to(t, (cells1.shape[0], NPT))
+    cn = np.empty(
+        (cells1.shape[0] + cells2.shape[0], DIM + 1, DIM + 1, nfield, 4)
+    )
+    t1 = np.broadcast_to(t, (cells1.shape[0], DIM + 1))
     cn[:cells1.shape[0]] = _cell_on_patch(
         _weights_around(level0, cells1[:, 0], cells1[:, 1], -1, 2),
         t1, t1, *h0,
     ) + _corner_data(
         _weights_around(
-            level1, DIM * cells1[:, 0], DIM * cells1[:, 1], -1, NPT
+            level1, DIM * cells1[:, 0], DIM * cells1[:, 1], -1, DIM + 1
         ), *h0 / DIM,
     )
     parent, local = cells2 // DIM, cells2 % DIM
-    t2 = np.broadcast_to(t, (cells2.shape[0], NPT))
+    t2 = np.broadcast_to(t, (cells2.shape[0], DIM + 1))
     cn[cells1.shape[0]:] = _cell_on_patch(
         _weights_around(level0, parent[:, 0], parent[:, 1], -1, 2),
         (local[:, 0, None] + t) / DIM, (local[:, 1, None] + t) / DIM, *h0,
@@ -384,10 +362,10 @@ def fit_quadtree2d(
         t2, t2, *h0 / DIM,
     ) + _corner_data(
         _weights_around(
-            level2, DIM * cells2[:, 0], DIM * cells2[:, 1], -1, NPT
+            level2, DIM * cells2[:, 0], DIM * cells2[:, 1], -1, DIM + 1
         ), *h0 / DIM**2,
     )
-    return QuadtreeArrays(root=root, tab1=tab1, c0=c0, cn=cn)
+    return root, tab1, c0, cn
 
 
 def _derivatives(
@@ -507,14 +485,14 @@ def build_quadtree2d(
         nx0: int,
         ny0: int,
         psilimits: np.ndarray,
-        evaluate_tree: Callable[
-            [QuadtreeArrays, np.ndarray, np.ndarray], np.ndarray
-        ],
+        evaluate_tree: Callable[..., np.ndarray],
+        psi_tolerance: float,
+        b_tolerance: float,
+        jac_tolerance: float,
         residual: bool = False,
-        tolerances: Optional[dict[str, float]] = None,
         split1: Optional[np.ndarray] = None,
         split2: Optional[np.ndarray] = None,
-        ) -> tuple[QuadtreeArrays, dict]:
+        ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict]:
     """Build a tree of the field, refined wherever its error exceeds the
     tolerances.
 
@@ -536,17 +514,21 @@ def build_quadtree2d(
     psilimits : np.ndarray
         Poloidal flux on the axis and on the separatrix.
     evaluate_tree : callable
-        ``evaluate_tree(tree, r, z)`` returning the tree's ``(psi, B_R, B_phi,
-        B_z, dB_R/dR, dB_R/dz, dB_phi/dR, dB_phi/dz, dB_z/dR, dB_z/dz)`` at
-        points ``(n,)`` as an array ``(n, 10)``.
+        ``evaluate_tree(root, tab1, c0, cn, r, z)`` returning the tree's
+        ``(psi, B_R, B_phi, B_z, dB_R/dR, dB_R/dz, dB_phi/dR, dB_phi/dz,
+        dB_z/dR, dB_z/dz)`` at points ``(n,)`` as an array ``(n, 10)``.
+    psi_tolerance : float
+        Maximum ``abs(delta psi) / abs(psi_sep - psi_axis)``.
+    b_tolerance : float
+        Maximum ``abs(delta B) / abs(B)``.
+    jac_tolerance : float
+        Maximum ``1 m * abs(delta grad B) / abs(B)``.
     residual : bool, *optional*
         Also store the part of ``(B_R, B_z)`` not given by psi.
 
         Otherwise B_R and B_z are given by psi alone, which keeps the field
         divergence-free, and ValueError is raised if the field's B_R and B_z
         differ from them by more than the tolerance.
-    tolerances : dict, *optional*
-        Maximum errors, with keys and defaults as in :data:`TOLERANCES`.
     split1 : np.ndarray, *optional*
         Coarse cells ``(i0, j0)`` ``(n, 2)`` that are always split into level
         1.
@@ -556,22 +538,20 @@ def build_quadtree2d(
 
     Returns
     -------
-    tree : QuadtreeArrays
-        The tree.
+    root, tab1, c0, cn : np.ndarray
+        The arrays of :class:`.BfieldQuadtree2D`.
     report : dict
         ``"passes"``, the numbers of level-1 and level-2 patches ``"n1"`` and
-        ``"n2"``, the largest errors ``"max_error"`` of each quantity relative
-        to its tolerance, and the number of cells whose error still exceeds
-        the tolerance, ``"unmet"``. These are within 3 level-1 cells of the box
-        edge, where the tree cannot be refined fully; increase ``nx0`` and
-        ``ny0`` to reduce them.
+        ``"n2"``, the largest errors ``"max_error"`` of ``"psi"``, ``"b"`` and
+        ``"jac"`` relative to their tolerances, and the number of cells whose
+        error still exceeds the tolerance, ``"unmet"``. These are within 3
+        level-1 cells of the box edge, where the tree cannot be refined fully;
+        increase ``nx0`` and ``ny0`` to reduce them.
     """
     rlim = np.asarray(rlim, dtype=np.float64)
     zlim = np.asarray(zlim, dtype=np.float64)
     psinorm = np.abs(psilimits[1] - psilimits[0])
-    tol = np.array([
-        (tolerances or {}).get(k, v) for k, v in TOLERANCES.items()
-    ])
+    tol = np.array([psi_tolerance, b_tolerance, jac_tolerance])
     h0 = np.array([(rlim[1] - rlim[0]) / nx0, (zlim[1] - zlim[0]) / ny0])
 
     def target(r: np.ndarray, z: np.ndarray) -> np.ndarray:
@@ -590,10 +570,10 @@ def build_quadtree2d(
         for cells in (split1, split2)
     )
     for npass in range(1, MAX_PASSES + 1):
-        tree = fit_quadtree2d(
+        root, tab1, c0, cn = fit_quadtree2d(
             target, rlim, zlim, nx0, ny0, list(split1), list(split2)
         )
-        cells = _leaf_cells(tree.root, tree.tab1)
+        cells = _leaf_cells(root, tab1)
         points, cell_of_point = _sample_points(cells)
         r = rlim[0] + points[:, 0] * h0[0]
         z = zlim[0] + points[:, 1] * h0[1]
@@ -618,7 +598,7 @@ def build_quadtree2d(
             d_r[:, 1], d_z[:, 1], d_r[:, 2], d_z[:, 2], d_r[:, 3], d_z[:, 3],
         ], axis=-1)
 
-        tree_values = evaluate_tree(tree, r, z)
+        tree_values = evaluate_tree(root, tab1, c0, cn, r, z)
         bnorm = np.linalg.norm(b, axis=-1)
         error = np.stack([
             np.abs(tree_values[:, 0] - values[:, 0]) / psinorm,
@@ -629,7 +609,7 @@ def build_quadtree2d(
         np.maximum.at(cell_error, cell_of_point, error)
 
         new1, new2 = _cells_to_split(
-            cells[np.any(cell_error > 0.5, axis=1)], tree.root, tree.tab1
+            cells[np.any(cell_error > 0.5, axis=1)], root, tab1
         )
         if not new1 and not new2:
             break
@@ -638,9 +618,9 @@ def build_quadtree2d(
 
     report = {
         "passes": npass,
-        "n1": tree.tab1.shape[0],
-        "n2": tree.cn.shape[0] - tree.tab1.shape[0],
-        "max_error": dict(zip(TOLERANCES, cell_error.max(axis=0))),
+        "n1": tab1.shape[0],
+        "n2": cn.shape[0] - tab1.shape[0],
+        "max_error": dict(zip(["psi", "b", "jac"], cell_error.max(axis=0))),
         "unmet": int(np.sum(np.any(cell_error > 1.0, axis=1))),
     }
-    return tree, report
+    return root, tab1, c0, cn, report

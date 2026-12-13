@@ -18,7 +18,9 @@ QUANTITIES = (
     "bzdz",
 )
 # Loose tolerances keep the trees small and the tests fast
-TOLERANCES = {"psi": 1e-4, "b": 1e-3, "jac": 1e-2}
+TOLERANCES = {
+    "psi_tolerance": 1e-4, "b_tolerance": 1e-3, "jac_tolerance": 1e-2,
+}
 
 
 def _evaluate(leaf, r, z):
@@ -30,10 +32,11 @@ def _evaluate(leaf, r, z):
     return {q: v.v for q, v in zip(QUANTITIES, values)}
 
 
-def _preview(ascot, tree):
+def _preview(ascot, root, tab1, c0, cn):
     """Create a preview input of a tree."""
     return ascot.data.create_bfieldquadtree2d(
-        RLIM * unyt.m, ZLIM * unyt.m, AXISRZ, PSILIMITS, *tree, preview=True,
+        RLIM * unyt.m, ZLIM * unyt.m, AXISRZ, PSILIMITS, root, tab1, c0, cn,
+        preview=True,
     )
 
 
@@ -84,14 +87,14 @@ def test_bicubic_is_exact(ascot):
     def target(r, z):
         return np.stack([psi(r, z), np.full_like(r, 30.0)], axis=-1)
 
-    tree = fit_quadtree2d(
+    root, tab1, c0, cn = fit_quadtree2d(
         target, RLIM, ZLIM, 8, 8, [(3, 3), (3, 4), (4, 4)],
         [(28, 28), (29, 28)],
     )
-    assert np.any(tree.tab1 >= 0)
+    assert np.any(tab1 >= 0)
 
     r, z = _random_points()
-    q = _evaluate(_preview(ascot, tree), r, z)
+    q = _evaluate(_preview(ascot, root, tab1, c0, cn), r, z)
     np.testing.assert_allclose(q["psi"], psi(r, z), atol=1e-10)
     np.testing.assert_allclose(q["br"], -psi(r, z, dz=1) / r, atol=1e-10)
     np.testing.assert_allclose(q["bz"], psi(r, z, dr=1) / r, atol=1e-10)
@@ -105,15 +108,15 @@ def test_bicubic_is_exact(ascot):
 def test_c2_across_cell_edges(ascot):
     """psi and its first and second derivatives are continuous across every
     cell edge, including the edges of patches."""
-    tree = fit_quadtree2d(
+    root, tab1, c0, cn = fit_quadtree2d(
         _bump_target, RLIM, ZLIM, 8, 8, [(4, 4), (4, 5), (5, 4)],
         [(35, 36), (36, 36)],
     )
-    leaf = _preview(ascot, tree)
+    leaf = _preview(ascot, root, tab1, c0, cn)
     h0 = (RLIM[1] - RLIM[0]) / 8
 
     # Midpoints of the inner edges of every leaf cell and their normals
-    cells = _leaf_cells(tree.root, tree.tab1)
+    cells = _leaf_cells(root, tab1)
     size = 8.0 ** -cells[:, 0]
     points, normals = [], []
     for x, y, normal in [
@@ -152,7 +155,7 @@ def test_create_bfieldquadtree2d(ascot, helpers, residual):
     field = _bump(extra_bz=0.01 if residual else 0.0)
     template = BfieldToQuadtree(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 8, 8, AXISRZ, PSILIMITS,
-        residual=residual, tolerances=TOLERANCES,
+        residual=residual, **TOLERANCES,
     )
     obj = ascot.data.create_bfieldquadtree2d(**template.data)
     out = obj.export()
@@ -178,7 +181,8 @@ def test_create_bfieldquadtree2d(ascot, helpers, residual):
     assert ax_r[0] == obj.axisrz[0]
     assert ax_z[0] == obj.axisrz[1]
     r, z = _random_points()
-    assert np.all(_relative_b_error(obj, field, r, z) < TOLERANCES["b"])
+    error = _relative_b_error(obj, field, r, z)
+    assert np.all(error < TOLERANCES["b_tolerance"])
 
     # The exported data recreates the input
     copy = ascot.data.create_bfieldquadtree2d(**out, preview=True)
@@ -230,7 +234,7 @@ def test_local_feature_is_refined_locally(ascot):
     field = _bump()
     template = BfieldToQuadtree(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 12, 12, AXISRZ, PSILIMITS,
-        tolerances=TOLERANCES,
+        **TOLERANCES,
     )
     assert template.report["unmet"] == 0
     assert template.report["n2"] > 0
@@ -239,7 +243,8 @@ def test_local_feature_is_refined_locally(ascot):
 
     r, z = _random_points()
     leaf = template.create_input(preview=True)
-    assert np.all(_relative_b_error(leaf, field, r, z) < TOLERANCES["b"])
+    error = _relative_b_error(leaf, field, r, z)
+    assert np.all(error < TOLERANCES["b_tolerance"])
 
 
 def test_residual(ascot):
@@ -249,14 +254,15 @@ def test_residual(ascot):
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 12, 12, AXISRZ, PSILIMITS,
     )
     with pytest.raises(ValueError):
-        BfieldToQuadtree(*args, tolerances=TOLERANCES)
+        BfieldToQuadtree(*args, **TOLERANCES)
 
-    template = BfieldToQuadtree(*args, residual=True, tolerances=TOLERANCES)
+    template = BfieldToQuadtree(*args, residual=True, **TOLERANCES)
     assert template.data["c0"].shape[2] == 4
     assert template.report["unmet"] == 0
     r, z = _random_points()
     leaf = template.create_input(preview=True)
-    assert np.all(_relative_b_error(leaf, field, r, z) < TOLERANCES["b"])
+    error = _relative_b_error(leaf, field, r, z)
+    assert np.all(error < TOLERANCES["b_tolerance"])
 
 
 def test_gridded_field(ascot):
@@ -268,7 +274,7 @@ def test_gridded_field(ascot):
     template = GriddedBfieldToQuadtree(
         ascot, rgrid * unyt.m, zgrid * unyt.m,
         values[..., 0] * unyt.Wb / unyt.rad, values[..., 2] * unyt.T, 12, 12,
-        AXISRZ, PSILIMITS, tolerances=TOLERANCES,
+        AXISRZ, PSILIMITS, **TOLERANCES,
     )
     assert template.report["unmet"] == 0
     np.testing.assert_allclose(template.data["rlim"].v, RLIM)
