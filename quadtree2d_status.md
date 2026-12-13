@@ -11,12 +11,6 @@ has the design reasoning behind automatic refinement.
 - Change only what the quadtree needs, in the style of the surrounding code.
   No general improvements, no extra `default:` cases or defensive code that the
   codebase does not already use. Write the code first, then do a style review.
-- Build in WSL Ubuntu: `cd src && make ascot -j8` (`make clean` first if the
-  library looks wrong). Do not use `mingw32-make`; it links a broken
-  `libascot.so`.
-- Run tests in WSL:
-  `PYTHONPATH=/mnt/c/Dev/ascot5 ~/.venvs/ascot5/bin/python -m pytest -p no:cacheprovider tests/test_data/test_bfield/test_bfieldquadtree2d.py`
-  (21 tests, about 4 s).
 - Three `Linear3D` `brdr` tests in `test_bfield.py` fail on HEAD as well;
   they are unrelated.
 
