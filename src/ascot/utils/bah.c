@@ -225,9 +225,9 @@ void bah_free(BAH *bah)
     free(bah->triangles_ids);
 }
 
-int bah_intersect(
+int bah_intersection(
     real r, real z, const BAH *bah, const Vertex2D *vertices,
-    const mesh_index_t *indices, real barycentric[3])
+    const mesh_index_t *indices)
 {
     mesh_index_t stack_count = 1;
     mesh_index_t node_stack[MAX_DEPTH_BAH + 1];
@@ -257,6 +257,7 @@ int bah_intersect(
 					const Vertex2D *v1 = &vertices[indices[3 * t + 0]];
 					const Vertex2D *v2 = &vertices[indices[3 * t + 1]];
 					const Vertex2D *v3 = &vertices[indices[3 * t + 2]];
+					real barycentric[3];
 					if (point_triangle_intersects(r, z, v1, v2, v3, barycentric))
                         return t;
                 }

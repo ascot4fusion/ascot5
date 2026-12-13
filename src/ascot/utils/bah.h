@@ -7,7 +7,7 @@
 #include <float.h>
 #include <stdbool.h>
 
-#define MAX_DEPTH_BAH ((mesh_index_t)(32))
+#define MAX_DEPTH_BAH ((int)(32))
 
 void get_barycentric(
     real r, real z, const Vertex2D *v1, const Vertex2D *v2, const Vertex2D *v3,
@@ -22,8 +22,8 @@ int bah_create(
     BAH *bah, mesh_index_t triangle_count, const AABS *aabss,
     const real *centers);
 void bah_free(BAH *bah);
-int bah_intersect(
+int bah_intersection(
     real r, real z, const BAH *bah, const Vertex2D *vertices,
-    const mesh_index_t *indices, real barycentric[3]);
+    const mesh_index_t *indices);
 
 #endif

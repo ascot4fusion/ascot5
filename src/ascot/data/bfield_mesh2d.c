@@ -198,15 +198,12 @@ void BfieldMesh2D_offload(BfieldMesh2D *bfield)
 {
     (void)bfield;
     GPU_MAP_TO_DEVICE(
+        bfield->bah,
+        bfield->bah.nodes [0:bfield->bah.node_count],
+        bfield->bah.triangles_ids [0:bfield->bah.triangle_count],
         bfield->vertices [0:bfield->vertex_count],
         bfield->indices [0:3 * bfield->triangle_count],
         bfield->neighbors [0:3 * bfield->triangle_count])
-}
-
-static mesh_index_t point_mesh_intersection(
-    real r, real z, const BfieldMesh2D *bfield, real barycentric[3])
-{
-    return bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
 }
 
 /* Returns the neighbor slot to cross, or -1 if target is inside or within
@@ -262,8 +259,7 @@ walk(const BfieldMesh2D *mesh, mesh_index_t cur, const real target[2])
         }
         cur = next_idx;
     }
-    real berycentric[3];
-    return bah_intersect(target[0], target[1], &mesh->bah, mesh->vertices, mesh->indices, berycentric);
+    return bah_intersection(target[0], target[1], &mesh->bah, mesh->vertices, mesh->indices);
 }
 
 /** Finds the triangle containing (r, z) and the barycentric coordinates of the
@@ -278,19 +274,12 @@ static mesh_index_t locate(
     real barycentric[3])
 {       
     const real target[2] = {r, z};
-    mesh_index_t start = 0;
+    mesh_index_t id = 0;
     if (mesh_hint != NULL && *mesh_hint < bfield->triangle_count)
-        start = *mesh_hint;
-    else {   
-        mesh_index_t id = bah_intersect(r, z, &bfield->bah, bfield->vertices, bfield->indices, barycentric);
-        if (id == MESH_INDEX_NONE)
-            return MESH_INDEX_NONE;
-        if (mesh_hint != NULL)
-            *mesh_hint = id;
-        return id;
-    }
+        id = walk(bfield, *mesh_hint, target);
+    else  
+        id = bah_intersection(r, z, &bfield->bah, bfield->vertices, bfield->indices);
 
-    const mesh_index_t id = walk(bfield, start, target);
     if (id == MESH_INDEX_NONE)
         return MESH_INDEX_NONE;
     if (mesh_hint != NULL)
