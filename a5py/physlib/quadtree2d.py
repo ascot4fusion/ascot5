@@ -5,9 +5,10 @@ The base resolution can be set to be whatever (e.g. 80x100), after which every c
 can be individually refined into a 8x8 cell. If necessary, each of those cells can
 further be refined to 8x8 cells.
 """
-from typing import Callable, Optional
+from typing import Callable
 
 import numpy as np
+import numpy.typing as npt
 from scipy import linalg, sparse
 from scipy.sparse import linalg as spla
 
@@ -229,9 +230,9 @@ def _corner_data(w: np.ndarray, hx: float, hy: float) -> np.ndarray:
 
     def stencil(f: np.ndarray, coef: np.ndarray, axis: int) -> np.ndarray:
         n = f.shape[axis] - 2
-        return sum(
+        return np.sum([
             c * np.take(f, np.arange(i, i + n), axis=axis)
-            for i, c in enumerate(coef)
+            for i, c in enumerate(coef)], axis=0
         )
 
     value = np.array([1.0, 4.0, 1.0]) / 6.0
@@ -269,8 +270,8 @@ def fit_quadtree2d(
         zlim: np.ndarray,
         nx0: int,
         ny0: int,
-        split1: np.ndarray,
-        split2: np.ndarray,
+        split1: npt.ArrayLike,
+        split2: npt.ArrayLike,
         ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Fit a tree with the given split cells to the target.
 
@@ -317,7 +318,11 @@ def fit_quadtree2d(
     def level0(k: np.ndarray, l: np.ndarray) -> np.ndarray:
         return w0[k + 1, l + 1]
 
-    def fit_level(patches, per_coarse, coarser):
+    def fit_level(
+            patches: np.ndarray,
+            per_coarse: int,
+            coarser: list[tuple[Weights, int]],
+            ) -> Weights:
         """Fit a level with ``per_coarse`` cells per coarse cell to what the
         coarser levels, given as ``(weights, per_coarse)``, leave."""
         nx, ny = per_coarse * nx0, per_coarse * ny0
@@ -453,7 +458,8 @@ def _cells_to_split(
     def level2_allowed(i1: int, j1: int) -> bool:
         return 3 <= i1 <= nx1 - 4 and 3 <= j1 <= ny1 - 4
 
-    split1, split2 = set(), set()
+    split1: set[tuple[int, int]] = set()
+    split2: set[tuple[int, int]] = set()
     for level, x, y in cells:
         if level == 0:
             split1.add((int(x), int(y)))
@@ -490,8 +496,8 @@ def build_quadtree2d(
         b_tolerance: float,
         jac_tolerance: float,
         residual: bool = False,
-        split1: Optional[np.ndarray] = None,
-        split2: Optional[np.ndarray] = None,
+        split1: np.ndarray | None = None,
+        split2: np.ndarray | None = None,
         ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict]:
     """Build a tree of the field, refined wherever its error exceeds the
     tolerances.
@@ -564,14 +570,20 @@ def build_quadtree2d(
             ]
         return np.stack(fields, axis=-1)
 
-    split1, split2 = (
+    s1: set[tuple[int, int]]
+    s2: set[tuple[int, int]]
+
+    s1, s2 = (
         set() if cells is None
         else set(map(tuple, np.reshape(cells, (-1, 2)).tolist()))
         for cells in (split1, split2)
     )
-    for npass in range(1, MAX_PASSES + 1):
+
+    npass = 0
+    while True:
+        npass += 1
         root, tab1, c0, cn = fit_quadtree2d(
-            target, rlim, zlim, nx0, ny0, list(split1), list(split2)
+            target, rlim, zlim, nx0, ny0, list(s1), list(s2)
         )
         cells = _leaf_cells(root, tab1)
         points, cell_of_point = _sample_points(cells)
@@ -608,13 +620,16 @@ def build_quadtree2d(
         cell_error = np.zeros((cells.shape[0], 3))
         np.maximum.at(cell_error, cell_of_point, error)
 
+        if npass == MAX_PASSES:
+            break
+
         new1, new2 = _cells_to_split(
             cells[np.any(cell_error > 0.5, axis=1)], root, tab1
         )
         if not new1 and not new2:
             break
-        split1 |= new1
-        split2 |= new2
+        s1 |= new1
+        s2 |= new2
 
     report = {
         "passes": npass,
