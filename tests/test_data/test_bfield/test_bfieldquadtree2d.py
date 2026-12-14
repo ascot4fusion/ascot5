@@ -19,9 +19,9 @@ QUANTITIES = (
     "psi", "br", "bphi", "bz", "brdr", "brdz", "bphidr", "bphidz", "bzdr",
     "bzdz",
 )
-# Loose tolerances keep the trees small and the tests fast
+
 TOLERANCES = {
-    "psi_tolerance": 1e-4, "b_tolerance": 1e-3, "jac_tolerance": 1e-2,
+    "psi_tolerance": 5e-6, "b_tolerance": 2e-5, "jac_tolerance": 5e-4,
 }
 
 
@@ -102,13 +102,14 @@ def test_bicubic_is_exact(ascot):
 
     r, z = _random_points()
     q = _evaluate(_preview(ascot, root, tab1, c0, cn), r, z)
-    np.testing.assert_allclose(q["psi"], psi(r, z), atol=1e-10)
-    np.testing.assert_allclose(q["br"], -psi(r, z, dz=1) / r, atol=1e-10)
-    np.testing.assert_allclose(q["bz"], psi(r, z, dr=1) / r, atol=1e-10)
-    np.testing.assert_allclose(q["brdz"], -psi(r, z, dz=2) / r, atol=1e-9)
-    np.testing.assert_allclose(q["bzdz"], psi(r, z, 1, 1) / r, atol=1e-9)
+    np.testing.assert_allclose(q["psi"], psi(r, z), rtol=0, atol=1e-13)
+    np.testing.assert_allclose(q["br"], -psi(r, z, dz=1) / r, rtol=0, atol=1e-13)
+    np.testing.assert_allclose(q["bz"], psi(r, z, dr=1) / r, rtol=0, atol=1e-13)
+    np.testing.assert_allclose(q["brdz"], -psi(r, z, dz=2) / r, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(q["bzdz"], psi(r, z, 1, 1) / r, rtol=0, atol=1e-12)
     np.testing.assert_allclose(
-        q["bzdr"], psi(r, z, dr=2) / r - psi(r, z, dr=1) / r**2, atol=1e-9
+        q["bzdr"], psi(r, z, dr=2) / r - psi(r, z, dr=1) / r**2,
+        rtol=0, atol=1e-12,
     )
 
 
@@ -145,7 +146,7 @@ def test_c2_across_cell_edges(ascot):
     large, small = jumps(1e-7), jumps(1e-9)
     scale = _evaluate(leaf, *points.T)
     for q in ("psi", "br", "bz", "brdr", "brdz", "bzdr", "bzdz"):
-        assert small[q] <= 0.02 * large[q] + 1e-10 * np.max(np.abs(scale[q]))
+        assert small[q] <= 0.012 * large[q] + 1e-11 * np.max(np.abs(scale[q]))
 
 
 @pytest.mark.parametrize(
@@ -268,8 +269,8 @@ def test_residual(ascot):
 
 def test_gridded_field(ascot):
     """A gridded field is stored as the interpolant of the grid."""
-    rgrid = np.linspace(RLIM[0], RLIM[1], 161)
-    zgrid = np.linspace(ZLIM[0], ZLIM[1], 161)
+    rgrid = np.linspace(RLIM[0], RLIM[1], 321)
+    zgrid = np.linspace(ZLIM[0], ZLIM[1], 321)
     rr, zz = np.meshgrid(rgrid, zgrid, indexing="ij")
     values = _bump()(rr.ravel(), zz.ravel()).reshape(rr.shape + (4,))
     template = GriddedBfieldToQuadtree2D(
@@ -283,4 +284,6 @@ def test_gridded_field(ascot):
     # The grid is fine enough that its interpolant is close to the field
     r, z = _random_points()
     leaf = template.create_input(preview=True)
-    assert np.all(_relative_b_error(leaf, _bump(), r, z) < 1e-2)
+    assert np.all(
+        _relative_b_error(leaf, _bump(), r, z) < TOLERANCES["b_tolerance"]
+    )
