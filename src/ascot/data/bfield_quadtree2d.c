@@ -44,8 +44,8 @@ err_t BfieldQuadtree2D_eval_psi(
     real psi[1], real r, real z, BfieldQuadtree2D *bfield)
 {
     err_t err = 0;
-    real f[4];
-    int interperr = BQuadtree2D_eval_f(f, &bfield->tree, r, z);
+    real f[1];
+    int interperr = BQuadtree2D_eval_f(f, &bfield->tree, 1, r, z);
     psi[0] = f[0] + bfield->psilimits[0];
 
     err = ERROR_CHECK(
@@ -58,8 +58,8 @@ err_t BfieldQuadtree2D_eval_psi_dpsi(
     real psi_dpsi[4], real r, real z, BfieldQuadtree2D *bfield)
 {
     err_t err = 0;
-    real f_df[24];
-    int interperr = BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, r, z);
+    real f_df[6];
+    int interperr = BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, 1, r, z);
     psi_dpsi[0] = f_df[0] + bfield->psilimits[0];
     psi_dpsi[1] = f_df[1];
     psi_dpsi[2] = 0;
@@ -76,7 +76,8 @@ err_t BfieldQuadtree2D_eval_b(
 {
     err_t err = 0;
     real f_df[24];
-    int interperr = BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, r, z);
+    int interperr =
+        BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, bfield->tree.nfield, r, z);
 
     /* Fields: psi, F = R*Bphi, and optionally residual B_R, B_z */
     int dbrz = bfield->tree.nfield == 4;
@@ -96,7 +97,8 @@ err_t BfieldQuadtree2D_eval_b_db(
 {
     err_t err = 0;
     real f_df[24];
-    int interperr = BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, r, z);
+    int interperr =
+        BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, bfield->tree.nfield, r, z);
 
     /* Fields: psi, F = R*Bphi, and optionally residual B_R, B_z */
     int dbrz = bfield->tree.nfield == 4;

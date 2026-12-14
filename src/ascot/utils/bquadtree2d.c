@@ -71,7 +71,8 @@ static double *find_cell(
 }
 DECLARE_TARGET_END
 
-int BQuadtree2D_eval_f(real *f, BQuadtree2D *tree, real x, real y)
+int BQuadtree2D_eval_f(
+    real *f, BQuadtree2D *tree, size_t nfield, real x, real y)
 {
     int err = !(x >= tree->xlim[0] && x <= tree->xlim[1]) ||
               !(y >= tree->ylim[0] && y <= tree->ylim[1]);
@@ -88,7 +89,7 @@ int BQuadtree2D_eval_f(real *f, BQuadtree2D *tree, real x, real y)
     double dxi3 = dxi * (dxi * dxi - 1.0), dyi3 = dyi * (dyi * dyi - 1.0);
     double xg2 = h[0] * h[0], yg2 = h[1] * h[1];
 
-    for (size_t k = 0; k < tree->nfield; k++)
+    for (size_t k = 0; k < nfield; k++)
     {
         size_t n = k * NSIZE_COMP2D;
 
@@ -124,7 +125,8 @@ int BQuadtree2D_eval_f(real *f, BQuadtree2D *tree, real x, real y)
     return err;
 }
 
-int BQuadtree2D_eval_f_ddf(real *f_df, BQuadtree2D *tree, real x, real y)
+int BQuadtree2D_eval_f_ddf(
+    real *f_df, BQuadtree2D *tree, size_t nfield, real x, real y)
 {
     int err = !(x >= tree->xlim[0] && x <= tree->xlim[1]) ||
               !(y >= tree->ylim[0] && y <= tree->ylim[1]);
@@ -146,7 +148,7 @@ int BQuadtree2D_eval_f_ddf(real *f_df, BQuadtree2D *tree, real x, real y)
     double dxi3dx = -3 * dxi * dxi + 1, dyi3dy = -3 * dyi * dyi + 1;
     double xgi = 1.0 / dx, ygi = 1.0 / dy;
 
-    for (size_t k = 0; k < tree->nfield; k++)
+    for (size_t k = 0; k < nfield; k++)
     {
         size_t n = k * NSIZE_COMP2D;
         real *fk = f_df + k * 6;

@@ -153,7 +153,7 @@ typedef struct
 {
     size_t nx0;     /**< Coarse cells in x.                                   */
     size_t ny0;     /**< Coarse cells in y.                                   */
-    size_t nfield;  /**< Fields stored at each point.                         */
+    size_t nfield;  /**< Number of fields stored at each point.               */
     size_t n1;      /**< Number of level-1 patches.                           */
     size_t n2;      /**< Number of level-2 patches.                           */
     double dx;      /**< Coarse cell size in x.                               */
