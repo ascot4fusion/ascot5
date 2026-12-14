@@ -425,35 +425,40 @@ void BQuadtree2D_init(
     size_t n2, double xlim[2], double ylim[2], int *root, int *tab1, double *c0,
     double *cn);
 
-GPU_DECLARE_TARGET_SIMD_UNIFORM(tree)
+GPU_DECLARE_TARGET_SIMD_UNIFORM(tree, nfield)
 /**
- * Interpolate all fields of an adaptive 2D compact-spline tree.
+ * Interpolate the first ``nfield`` fields of an adaptive 2D compact-spline
+ * tree.
  *
  * @param f Interpolated values.
  *        Layout: [nfield].
  * @param tree The tree.
+ * @param nfield Number of fields to evaluate (at most ``tree->nfield``).
  * @param x Query point x coordinate.
  * @param y Query point y coordinate.
  *
  * @return Zero on success and one if the point is outside the domain.
  */
-int BQuadtree2D_eval_f(real *f, BQuadtree2D *tree, real x, real y);
+int BQuadtree2D_eval_f(
+    real *f, BQuadtree2D *tree, size_t nfield, real x, real y);
 DECLARE_TARGET_END
 
-GPU_DECLARE_TARGET_SIMD_UNIFORM(tree)
+GPU_DECLARE_TARGET_SIMD_UNIFORM(tree, nfield)
 /**
- * Interpolate all fields of an adaptive 2D compact-spline tree and their first
- * and second order derivatives.
+ * Interpolate the first ``nfield`` fields of an adaptive 2D compact-spline
+ * tree and their first and second order derivatives.
  *
  * @param f_df Interpolated values and derivatives.
  *        Layout: [nfield][f, f_x, f_y, f_xx, f_yy, f_xy].
  * @param tree The tree.
+ * @param nfield Number of fields to evaluate (at most ``tree->nfield``).
  * @param x Query point x coordinate.
  * @param y Query point y coordinate.
  *
  * @return Zero on success and one if the point is outside the domain.
  */
-int BQuadtree2D_eval_f_ddf(real *f_df, BQuadtree2D *tree, real x, real y);
+int BQuadtree2D_eval_f_ddf(
+    real *f_df, BQuadtree2D *tree, size_t nfield, real x, real y);
 DECLARE_TARGET_END
 
 #endif
