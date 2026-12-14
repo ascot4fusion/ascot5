@@ -10,7 +10,8 @@ from a5py import Ascot
 from a5py.engine.interpolate import evaluate, qnt_mapping
 from a5py.libascot import LIBASCOT
 from a5py.templates import (
-    BfieldToQuadtree, PremadeMagneticField, TransmuteAnalyticalBfieldToSplines,
+    BfieldToQuadtree2D, PremadeMagneticField,
+    TransmuteAnalyticalBfieldToSplines,
 )
 
 from .conf import create_input
@@ -299,7 +300,7 @@ def test_benchmark_quadtree2d_vs_spline2d(tabulated_fields, monkeypatch):
     """Compare accuracy and evaluation speed of BfieldQuadtree2D against
     BfieldSpline2D using an analytical ITER-like circular field as reference.
 
-    Uses automatic refinement via :class:`BfieldToQuadtree` with
+    Uses automatic refinement via :class:`BfieldToQuadtree2D` with
     ``residual=True`` (4 stored fields, matching ``BfieldSpline2D`` which
     always evaluates 4 splines). Only the C evaluation is timed, and on a
     single OpenMP thread.
@@ -319,12 +320,12 @@ def test_benchmark_quadtree2d_vs_spline2d(tabulated_fields, monkeypatch):
             )
         return np.column_stack([v.v for v in vals])
 
-    qt_refined = BfieldToQuadtree(
+    qt_refined = BfieldToQuadtree2D(
         ascot, ref_field, rlim, zlim, 8, 12,
         reference.axisrz, reference.psilimits, residual=True,
         tolerances={"psi": 1e-5, "b": 1e-4, "jac": 1e-3},
         ).create_input(preview=True)
-    qt_matched = BfieldToQuadtree(
+    qt_matched = BfieldToQuadtree2D(
         ascot, ref_field, rlim, zlim,
         spline2d.rgrid.size - 1, spline2d.zgrid.size - 1,
         reference.axisrz, reference.psilimits, residual=True,

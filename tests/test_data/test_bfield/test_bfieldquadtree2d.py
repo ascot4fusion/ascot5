@@ -9,7 +9,7 @@ from a5py.engine.interpolate import evaluate
 from a5py.physlib.quadtree2d import (
     get_leaf_cells, build_quadtree2d_from_given_cells,
 )
-from a5py.templates import BfieldToQuadtree, GriddedBfieldToQuadtree
+from a5py.templates import BfieldToQuadtree2D, GriddedBfieldToQuadtree2D
 
 RLIM = np.array([4.0, 8.0])
 ZLIM = np.array([-2.0, 2.0])
@@ -155,7 +155,7 @@ def test_c2_across_cell_edges(ascot):
 def test_create_bfieldquadtree2d(ascot, helpers, residual):
     """Test creation, properties, export, HDF5 and evaluation of the input."""
     field = _bump(extra_bz=0.01 if residual else 0.0)
-    template = BfieldToQuadtree(
+    template = BfieldToQuadtree2D(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 8, 8, AXISRZ, PSILIMITS,
         residual=residual, **TOLERANCES,
     )
@@ -195,7 +195,7 @@ def test_create_bfieldquadtree2d(ascot, helpers, residual):
 def test_too_few_cells(ascot):
     """At least 4 coarse cells are needed per axis."""
     with pytest.raises(ValueError):
-        BfieldToQuadtree(
+        BfieldToQuadtree2D(
             ascot, _bump(), RLIM * unyt.m, ZLIM * unyt.m, 3, 4, AXISRZ,
             PSILIMITS,
         )
@@ -207,13 +207,13 @@ def test_given_cells_are_split(ascot):
     args = (
         ascot, _bump(), RLIM * unyt.m, ZLIM * unyt.m, 8, 8, AXISRZ, PSILIMITS,
     )
-    template = BfieldToQuadtree(*args, split1=[(0, 0)], split2=[(60, 60)])
+    template = BfieldToQuadtree2D(*args, split1=[(0, 0)], split2=[(60, 60)])
     root, tab1 = template.data["root"], template.data["tab1"]
     assert root[0, 0] >= 0
     assert tab1[root[7, 7], (60 % 8) * 8 + 60 % 8] >= tab1.shape[0]
 
     with pytest.raises(ValueError):
-        BfieldToQuadtree(*args, split2=[(2, 30)])
+        BfieldToQuadtree2D(*args, split2=[(2, 30)])
 
 
 def test_smooth_field_is_not_refined(ascot):
@@ -224,7 +224,7 @@ def test_smooth_field_is_not_refined(ascot):
             0.5 * ((r - 6.0)**2 + z**2), -z / r, 30.0 / r, (r - 6.0) / r,
         ], axis=-1)
 
-    template = BfieldToQuadtree(
+    template = BfieldToQuadtree2D(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 8, 8, AXISRZ, PSILIMITS,
     )
     assert template.report["n1"] == 0
@@ -234,7 +234,7 @@ def test_smooth_field_is_not_refined(ascot):
 def test_local_feature_is_refined_locally(ascot):
     """A local feature is refined around it until the tolerances are met."""
     field = _bump()
-    template = BfieldToQuadtree(
+    template = BfieldToQuadtree2D(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 12, 12, AXISRZ, PSILIMITS,
         **TOLERANCES,
     )
@@ -256,9 +256,9 @@ def test_residual(ascot):
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 12, 12, AXISRZ, PSILIMITS,
     )
     with pytest.raises(ValueError):
-        BfieldToQuadtree(*args, **TOLERANCES)
+        BfieldToQuadtree2D(*args, **TOLERANCES)
 
-    template = BfieldToQuadtree(*args, residual=True, **TOLERANCES)
+    template = BfieldToQuadtree2D(*args, residual=True, **TOLERANCES)
     assert template.data["c0"].shape[2] == 4
     assert template.report["unmet"] == 0
     r, z = _random_points()
@@ -273,7 +273,7 @@ def test_gridded_field(ascot):
     zgrid = np.linspace(ZLIM[0], ZLIM[1], 161)
     rr, zz = np.meshgrid(rgrid, zgrid, indexing="ij")
     values = _bump()(rr.ravel(), zz.ravel()).reshape(rr.shape + (4,))
-    template = GriddedBfieldToQuadtree(
+    template = GriddedBfieldToQuadtree2D(
         ascot, rgrid * unyt.m, zgrid * unyt.m,
         values[..., 0] * unyt.Wb / unyt.rad, values[..., 2] * unyt.T, 12, 12,
         AXISRZ, PSILIMITS, **TOLERANCES,

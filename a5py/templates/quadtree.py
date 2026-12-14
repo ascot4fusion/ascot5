@@ -9,7 +9,7 @@ from a5py.physlib import quadtree2d
 from .template import InputTemplate
 
 
-class BfieldToQuadtree(InputTemplate):
+class BfieldToQuadtree2D(InputTemplate):
 
     # pylint: disable=too-many-arguments
     def __init__(
@@ -120,7 +120,7 @@ class BfieldToQuadtree(InputTemplate):
         super().__init__(ascot, "bfieldquadtree2d", data)
 
 
-class GriddedBfieldToQuadtree(BfieldToQuadtree):
+class GriddedBfieldToQuadtree2D(BfieldToQuadtree2D):
 
     # pylint: disable=too-many-arguments
     def __init__(
@@ -174,11 +174,11 @@ class GriddedBfieldToQuadtree(BfieldToQuadtree):
         bz : array_like (nr, nz), *optional*
             Non-equilibrium :math:`B_z` added to the part given by psi.
         psi_tolerance, b_tolerance, jac_tolerance : float, *optional*
-            See :class:`BfieldToQuadtree`.
+            See :class:`BfieldToQuadtree2D`.
         split1 : array_like (n, 2), *optional*
-            See :class:`BfieldToQuadtree`.
+            See :class:`BfieldToQuadtree2D`.
         split2 : array_like (n, 2), *optional*
-            See :class:`BfieldToQuadtree`.
+            See :class:`BfieldToQuadtree2D`.
         """
         with utils.validate_variables() as v:
             rgrid = v.validate("rgrid", rgrid, (-1,), "m")

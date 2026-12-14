@@ -53,8 +53,8 @@ residual `B_R`, `B_z` (`nfield` = 2 or 4). Each grid point stores
 | `cn` | `(n1+n2, 9, 9, nfield, 4)` | Patch grid points, level-1 patches first |
 
 Plus `rlim`, `zlim` (box), `axisrz`, `psilimits`. All arrays are indexed R
-before z. Level-1 patches are in Morton order of their coarse cell; level-2
-patches are grouped by parent and Morton-ordered within it.
+before z. Level-1 patches are in Z-order of their coarse cell; level-2
+patches are grouped by parent and Z-ordered within it.
 
 ## C side
 
@@ -123,7 +123,7 @@ this document.
   - `TOLERANCES = {"psi": 1e-6, "b": 1e-5, "jac": 1e-4}`: psi relative to
     `abs(psi_sep - psi_axis)`, B relative to `abs(B)`, grad B as
     `1 m * abs(delta grad B) / abs(B)`.
-- `a5py/templates/quadtree.py`: `GriddedBfieldToQuadtree(ascot, rgrid, zgrid,
+- `a5py/templates/quadtree.py`: `GriddedBfieldToQuadtree2D(ascot, rgrid, zgrid,
   psi, bphi, nx0, ny0, br, bz, axisrz, psilimits, l1_points, l2_points,
   tolerances, adaptive=True, max_zoom, end_condition)`. The user-facing entry
   point. Validates input like other factories, builds the tree, sets `data`
