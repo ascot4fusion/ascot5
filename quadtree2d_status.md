@@ -72,7 +72,7 @@ enum, the union pointer and the Python `_fields_` order must agree.
     `(i0, j0)`, then twice more with step 1/8 the level-1 and level-2 cells
     inside it. It reads `p1 = root[i0*ny0 + j0]` and, if `p1 >= 0`,
     `p2 = tab1[p1*64 + i1*8 + j1]`. It returns a pointer to the cell's lower
-    corner in `c0` or `cn`, the stride to the next corner in R
+    knot in `c0` or `cn`, the stride to the next knot in R
     (`(ny0+1)*ystep` in `c0`, `9*ystep` in patches), the cell size and the
     position inside the cell. Level choices are conditional selects, not
     branches.
@@ -136,7 +136,7 @@ this document.
 Each pass:
 
 1. Build the tree with `build_quadtree2d` from the current point sets.
-2. Sample every leaf cell (corners, edge midpoints, 2x2 Gauss points; coarse
+2. Sample every leaf cell (knots, edge midpoints, 2x2 Gauss points; coarse
    cells also at the input grid resolution).
 3. Evaluate the tree with the real C code: the template wraps the arrays in a
    preview `BfieldQuadtree2D` and calls `a5py.engine.interpolate.evaluate`.
@@ -202,7 +202,7 @@ With `adaptive=False` only the given points are refined and `report` is
 - `quadtree2d_adaptive_refinement.md` and this file are untracked.
 - Optional: benchmark `BfieldQuadtree2D_eval_b_db` against
   `BfieldSpline2D_eval_b_db` at about 1e6 points. The tree lookup costs two
-  divisions (as in Spline2D) and two dependent integer loads; the corner reads
+  divisions (as in Spline2D) and two dependent integer loads; the knot reads
   and bicubic formula dominate. Considered and not done:
   - a self-pointing `tab1` for unrefined cells (does not remove the level
     decision, since levels have different strides);

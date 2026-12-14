@@ -9,7 +9,7 @@ flags = user's l1/l2 points (optional, kept as manual overrides)
 repeat (max ~10 passes):
     tree = build_quadtree2d(target, ..., l1_points, l2_points)   # existing code
     for every leaf cell in the region of interest:
-        sample target and tree at ~16 points plus corners and edge midpoints
+        sample target and tree at ~16 points plus knots and edge midpoints
         e = worst error in that cell (ψ, B, ∇B, normalised as below)
     for every cell with e > tol:
         coarse leaf  → add its centre to l1_points

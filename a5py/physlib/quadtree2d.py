@@ -26,7 +26,7 @@ Weights = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
 def get_z_order2d(i: np.ndarray, j: np.ndarray) -> np.ndarray:
     """Return the Z-order keys of non-negative integers ``(i, j)``. 
-    Used for cache alignment"""
+    Better cache hits"""
 
     def split_bits(v: np.ndarray) -> np.ndarray:
         v = np.asarray(v, dtype=np.uint64)
@@ -41,25 +41,28 @@ def get_z_order2d(i: np.ndarray, j: np.ndarray) -> np.ndarray:
 
 
 def get_bspline_basis(t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return the values and second derivatives ``(..., 4)`` of the four
-    uniform cubic B-splines nonzero in a cell, at ``t`` in [0, 1] of the cell.
+    """Return the four uniform cubic B-splines that overlap a cell, and their
+    second derivatives with respect to t.
 
-    The B-splines are centred at the knots -1, 0, 1 and 2 of the cell.
+    t is the position within the cell, scaled to [0, 1]. The returned arrays
+    have shape (*t.shape, 4)
     """
     s = 1.0 - t
-    b = np.stack([
+    values = np.stack([
         s**3, 4.0 - 6.0 * t**2 + 3.0 * t**3,
         1.0 + 3.0 * t + 3.0 * t**2 - 3.0 * t**3, t**3,
     ], axis=-1) / 6.0
-    b2 = np.stack([s, 3.0 * t - 2.0, 1.0 - 3.0 * t, t], axis=-1)
-    return b, b2
+    derivatives = np.stack([s, 3.0 * t - 2.0, 1.0 - 3.0 * t, t], axis=-1)
+    return values, derivatives
 
 
 def get_interpolation_weights_1d(values: np.ndarray) -> np.ndarray:
-    """Return the weights ``(n+2, ...)`` of the not-a-knot cubic B-spline
-    through ``values (n, ...)`` on uniform knots.
+    """Return the weights of the cubic B-spline that interpolates ``values``.
 
-    Weight ``k+1`` belongs to the B-spline centred at knot ``k``.
+    values are given at the uniform knots 0, ..., n-1 along the first axis;
+    further axes are interpolated independently. The returned array has shape
+    ``(n + 2, *values.shape[1:])``, with weight ``k + 1`` belonging to the
+    B-spline centred at knot ``k``.
     """
     n = values.shape[0] + 2
     # Banded matrix with 4 sub- and superdiagonals, ab[4 + i - j, j] = A[i, j]
@@ -86,11 +89,14 @@ def get_patch_layout(
         split1: np.ndarray,
         split2: np.ndarray,
         ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Return ``root``, ``tab1`` and the cells ``(n1, 2)`` and ``(n2, 2)`` of
-    the level-1 and level-2 patches, in the order they are stored.
+    """Calculates the patches of refinements 1 and 2 and the tables to find them.
+    split1 are the coarse cells and split2 the once-refined cells to refine.
 
-    The level-1 patches cover ``split1`` and every coarse cell within 3
-    level-1 cells of ``split2``, so that level 1 is fully used beneath level 2.
+    Returns:
+        root: (nx0, ny0). once-refined patch of each coarse cell, or -1.
+        tab1: (n1, 64). twice-refined patch of each cell of a level-1 patch, or -1.
+        cells1: (n1, 2). Coarse cell indices of each once-refined patch.
+        cells2: (n2, 2). once-refined indices cell of each twice-refined patch.
     """
     omega1 = np.zeros((nx0, ny0), dtype=bool)
     omega1[split1[:, 0], split1[:, 1]] = True
@@ -123,12 +129,13 @@ def get_patch_layout(
 def get_active_knots(
         patches: np.ndarray, nx: int, ny: int,
         ) -> tuple[np.ndarray, np.ndarray]:
-    """Return the keys ``k * (8*ny + 1) + l`` and knots ``(n, 2)`` of the
-    B-splines whose 4 x 4 cell support lies in the given patches.
+    """Return the knots of the refined level whose B-splines fit entirely inside
+    the patches. ``patches`` are the refined cells of a parent level of ``nx`` x ``ny``
+    cells. A B-spline covers 4 x 4 cells around its knot.
 
-    The patches are cells of the parent level, which has ``nx`` x ``ny``
-    cells. A support spans at most two patches per axis, so it lies in the
-    patches if the patches of its four corner cells exist.
+    Returns:
+        keys: ``(n,)`` sorted keys ``k * (8*ny + 1) + l`` of the knots.
+        knots: ``(n, 2)`` knots ``(k, l)`` on the refined level.
     """
     stride = DIM * ny + 1
     offset = np.arange(DIM + 1)
@@ -151,8 +158,8 @@ def get_active_knots(
 def solve_collocation(
         keys: np.ndarray, knots: np.ndarray, ny: int, rhs: np.ndarray,
         ) -> np.ndarray:
-    """Return the weights ``(n, nfield)`` of the B-splines at ``knots`` whose
-    sum equals ``rhs`` at the knots.
+    """Return the weights (n, nfield) of the B-splines at knots whose
+    sum equals rhs at the knots.
 
     ``ny`` is the number of cells of the level in z. The matrix is symmetric,
     positive definite and has a condition number below 9, so conjugate
@@ -183,7 +190,7 @@ def solve_collocation(
 def get_sparse_weights(
     keys: np.ndarray, weights: np.ndarray, ny: int
 ) -> Weights:
-    """Return the weights of a level with active knots ``keys``; the weights
+    """Return the weights of a level with active knots ``keys``. The weights
     of other knots are zero."""
 
     def lookup(k: np.ndarray, l: np.ndarray) -> np.ndarray:
@@ -202,8 +209,8 @@ def get_sparse_weights(
 def get_weights_around(
         weights: Weights, i: np.ndarray, j: np.ndarray, first: int, last: int,
         ) -> np.ndarray:
-    """Return the weights ``(n, m, m, nfield)`` of the knots
-    ``(i + first ... i + last, j + first ... j + last)``."""
+    """Return the weights of the knots
+    (i + first ... i + last, j + first ... j + last)"""
     offset = np.arange(first, last + 1)
     return weights(
         i[:, None, None] + offset[None, :, None],
@@ -214,7 +221,7 @@ def get_weights_around(
 def get_spline_values(
         weights: Weights, u: np.ndarray, v: np.ndarray, nx: int, ny: int,
         ) -> np.ndarray:
-    """Evaluate a level with ``nx`` x ``ny`` cells at points ``(u, v)`` given
+    """Evaluate a level with nx x ny cells at points (u, v) given
     in units of its cells."""
     i = np.clip(np.floor(u).astype(np.int64), 0, nx - 1)
     j = np.clip(np.floor(v).astype(np.int64), 0, ny - 1)
@@ -225,9 +232,14 @@ def get_spline_values(
     )
 
 
-def get_corner_data(w: np.ndarray, hx: float, hy: float) -> np.ndarray:
-    """Return ``(f, f_RR, f_zz, f_RRzz)`` ``(..., nx, ny, nfield, 4)`` at the
-    knots of the weights ``w (..., nx+2, ny+2, nfield)``, spaced ``(hx, hy)``.
+def get_knot_values(w: np.ndarray, hx: float, hy: float) -> np.ndarray:
+    """Return the knot values ``(f, f_RR, f_zz, f_RRzz)`` at the corners 
+    of a cell, from the weights of the B-splines centred at them.
+
+    The knot values at the four corners of a cell determine the spline in the
+    cell, which is the form the C code evaluates. ``w (..., m+2, n+2, nfield)``
+    gives the knot values ``(..., m, n, nfield, 4)`` of the m x n knots
+    between the outermost weights
     """
 
     def stencil(f: np.ndarray, coef: np.ndarray, axis: int) -> np.ndarray:
@@ -247,12 +259,16 @@ def get_corner_data(w: np.ndarray, hx: float, hy: float) -> np.ndarray:
     ], axis=-1)
 
 
-def get_cell_on_patch(
+def calculate_knot_values_in_cell(
         w: np.ndarray, tx: np.ndarray, ty: np.ndarray, hx: float, hy: float,
         ) -> np.ndarray:
-    """Return ``(f, f_RR, f_zz, f_RRzz)`` ``(n, 9, 9, nfield, 4)`` of the
-    weights ``w (n, 4, 4, nfield)`` of a cell of size ``(hx, hy)`` at the
-    points ``(tx, ty)`` ``(n, 9)`` of the cell."""
+    """Return the knot values ``(f, f_RR, f_zz, f_RRzz)`` of a coarser level at
+    the knots of a patch inside one of its cells.
+
+    ``w (n, 4, 4, nfield)`` are the weights of the B-splines that overlap each
+    cell, of size (hx, hy). tx and ty are the positions
+    of the patch knots within the cell in [0, 1]
+    """
     bx, bxx = get_bspline_basis(tx)
     by, byy = get_bspline_basis(ty)
     f_x = np.einsum("pia,pabf->pibf", bx, w)
@@ -266,8 +282,8 @@ def get_cell_on_patch(
 
 
 # pylint: disable=too-many-arguments
-def calculate_level_weights(
-        stored_quantities: Callable[[np.ndarray, np.ndarray], np.ndarray],
+def calculate_refinement_level_weights(
+        get_fields: Callable[[np.ndarray, np.ndarray], np.ndarray],
         rlim: np.ndarray,
         zlim: np.ndarray,
         h: np.ndarray,
@@ -277,25 +293,25 @@ def calculate_level_weights(
         nfield: int,
         coarser_values: Callable[[np.ndarray, np.ndarray], np.ndarray],
         ) -> Weights:
-    """Return the weights of level 1 or 2.
+    """Return the B-spline weights of refinement level 1 or 2.
 
-    A finer level corrects what the coarser levels miss. Its weights are chosen
-    so that the coarser levels plus this level equal ``stored_quantities``
-    exactly at this level's knots. Only the knots whose B-spline lies fully
-    inside the patches are used, so the correction is zero outside them.
+    A refinement level adds what the coarser levels miss. Its weights are
+    chosen so that, at each of its knots, the coarser levels plus this level
+    equal the fields from ``get_fields``. Only the B-splines that fit entirely
+    inside the patches get a weight, so the level adds nothing outside them.
 
     Parameters
     ----------
-    stored_quantities : callable
-        ``stored_quantities(r, z)`` returning the stored fields
+    get_fields : callable
+        ``get_fields(r, z)`` returning the stored fields
         ``(n, nfield)``.
     rlim, zlim : np.ndarray
         Box limits.
     h : np.ndarray
         Cell size ``(dR, dz)`` of this level.
     patches : np.ndarray
-        The patches of this level ``(n, 2)``, given as the cells of the
-        coarser level that they split.
+        The patches of this level ``(n, 2)``, given as the refined cells of
+        the coarser level.
     nx, ny : int
         Number of cells of the coarser level in R and z.
     nfield : int
@@ -307,14 +323,14 @@ def calculate_level_weights(
     -------
     get_weights : callable
         ``get_weights(k, l)`` returning the weights at the knots ``(k, l)`` of
-        this level; zero for knots that are not used.
+        this level; zero for knots whose B-spline is not used.
     """
     keys, knots = get_active_knots(patches, nx, ny)
     if keys.size == 0:
         return get_sparse_weights(keys, np.zeros((0, nfield)), DIM * ny)
     r = rlim[0] + knots[:, 0] * h[0]
     z = zlim[0] + knots[:, 1] * h[1]
-    missing = stored_quantities(r, z) - coarser_values(r, z)
+    missing = get_fields(r, z) - coarser_values(r, z)
     return get_sparse_weights(
         keys, solve_collocation(keys, knots, DIM * ny, missing), DIM * ny
     )
@@ -322,7 +338,7 @@ def calculate_level_weights(
 
 # pylint: disable=too-many-locals
 def build_quadtree2d_from_given_cells(
-        stored_quantities: Callable[[np.ndarray, np.ndarray], np.ndarray],
+        get_fields: Callable[[np.ndarray, np.ndarray], np.ndarray],
         rlim: np.ndarray,
         zlim: np.ndarray,
         nx0: int,
@@ -330,12 +346,13 @@ def build_quadtree2d_from_given_cells(
         split1: npt.ArrayLike,
         split2: npt.ArrayLike,
         ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Fit a tree with the given split cells to ``stored_quantities``.
+    """Fit a tree with the given split cells to the fields from
+    ``get_fields``.
 
     Parameters
     ----------
-    stored_quantities : callable
-        ``stored_quantities(r, z)`` returning the stored fields
+    get_fields : callable
+        ``get_fields(r, z)`` returning the stored fields
         ``(n, nfield)`` at points ``(n,)``.
     rlim, zlim : np.ndarray
         Box limits.
@@ -367,7 +384,7 @@ def build_quadtree2d_from_given_cells(
     h0 = np.array([(rlim[1] - rlim[0]) / nx0, (zlim[1] - zlim[0]) / ny0])
 
     i, j = np.meshgrid(np.arange(nx0 + 1), np.arange(ny0 + 1), indexing="ij")
-    f0 = stored_quantities(
+    f0 = get_fields(
         rlim[0] + i.ravel() * h0[0], zlim[0] + j.ravel() * h0[1]
     )
     nfield = f0.shape[1]
@@ -391,29 +408,29 @@ def build_quadtree2d_from_given_cells(
         return values
 
     coarse_values = level_values(get_coarse_weights, 1)
-    get_level1_weights = calculate_level_weights(
-        stored_quantities, rlim, zlim, h0 / DIM, cells1, nx0, ny0, nfield,
+    get_level1_weights = calculate_refinement_level_weights(
+        get_fields, rlim, zlim, h0 / DIM, cells1, nx0, ny0, nfield,
         coarse_values,
     )
     level1_values = level_values(get_level1_weights, DIM)
-    get_level2_weights = calculate_level_weights(
-        stored_quantities, rlim, zlim, h0 / DIM**2, cells2, DIM * nx0,
+    get_level2_weights = calculate_refinement_level_weights(
+        get_fields, rlim, zlim, h0 / DIM**2, cells2, DIM * nx0,
         DIM * ny0, nfield,
         lambda r, z: coarse_values(r, z) + level1_values(r, z),
     )
 
     t = np.linspace(0.0, 1.0, DIM + 1)
-    c0 = get_corner_data(w0, *h0)
+    c0 = get_knot_values(w0, *h0)
     cn = np.empty(
         (cells1.shape[0] + cells2.shape[0], DIM + 1, DIM + 1, nfield, 4)
     )
     t1 = np.broadcast_to(t, (cells1.shape[0], DIM + 1))
-    cn[:cells1.shape[0]] = get_cell_on_patch(
+    cn[:cells1.shape[0]] = calculate_knot_values_in_cell(
         get_weights_around(
             get_coarse_weights, cells1[:, 0], cells1[:, 1], -1, 2
         ),
         t1, t1, *h0,
-    ) + get_corner_data(
+    ) + get_knot_values(
         get_weights_around(
             get_level1_weights, DIM * cells1[:, 0], DIM * cells1[:, 1], -1,
             DIM + 1,
@@ -421,17 +438,17 @@ def build_quadtree2d_from_given_cells(
     )
     parent, local = cells2 // DIM, cells2 % DIM
     t2 = np.broadcast_to(t, (cells2.shape[0], DIM + 1))
-    cn[cells1.shape[0]:] = get_cell_on_patch(
+    cn[cells1.shape[0]:] = calculate_knot_values_in_cell(
         get_weights_around(
             get_coarse_weights, parent[:, 0], parent[:, 1], -1, 2
         ),
         (local[:, 0, None] + t) / DIM, (local[:, 1, None] + t) / DIM, *h0,
-    ) + get_cell_on_patch(
+    ) + calculate_knot_values_in_cell(
         get_weights_around(
             get_level1_weights, cells2[:, 0], cells2[:, 1], -1, 2
         ),
         t2, t2, *h0 / DIM,
-    ) + get_corner_data(
+    ) + get_knot_values(
         get_weights_around(
             get_level2_weights, DIM * cells2[:, 0], DIM * cells2[:, 1], -1,
             DIM + 1,
@@ -470,7 +487,7 @@ def calculate_derivatives(
 
 def get_leaf_cells(root: np.ndarray, tab1: np.ndarray) -> np.ndarray:
     """Return the leaf cells as rows ``(level, x, y)``, where ``(x, y)`` is the
-    lower corner in units of the coarse cell size."""
+    lower knot in units of the coarse cell size."""
     i0, j0 = np.nonzero(root < 0)
     cells = [np.column_stack((np.zeros(i0.size), i0, j0))]
 
@@ -493,7 +510,7 @@ def get_sample_coords(cells: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Return points ``(n, 2)`` in coarse-cell units where the cells are
     checked, and the index of the cell of each point.
 
-    Each cell is checked at its corners, edge midpoints and 2 x 2 Gauss points.
+    Each cell is checked at its knots, edge midpoints and 2 x 2 Gauss points.
     """
     t = np.union1d([0.0, 0.5, 1.0], 0.5 + np.array([-0.5, 0.5]) / np.sqrt(3))
     tx, ty = (x.ravel() for x in np.meshgrid(t, t, indexing="ij"))
@@ -566,7 +583,7 @@ def build_quadtree2d(
         split1: np.ndarray | None = None,
         split2: np.ndarray | None = None,
         ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict]:
-    """Build a tree of the field, refined wherever its error exceeds the
+    """Build a tree of the field, refined until the error doesn't exceed the
     tolerances.
 
     Each pass fits the tree, compares it with the field in every leaf cell, and
@@ -627,7 +644,7 @@ def build_quadtree2d(
     tol = np.array([psi_tolerance, b_tolerance, jac_tolerance])
     h0 = np.array([(rlim[1] - rlim[0]) / nx0, (zlim[1] - zlim[0]) / ny0])
 
-    def callback_to_stored_quantities(
+    def get_fields(
             r: np.ndarray, z: np.ndarray
             ) -> np.ndarray:
         values = field(r, z)
@@ -652,7 +669,7 @@ def build_quadtree2d(
     while True:
         npass += 1
         root, tab1, c0, cn = build_quadtree2d_from_given_cells(
-            callback_to_stored_quantities, rlim, zlim, nx0, ny0,
+            get_fields, rlim, zlim, nx0, ny0,
             list(refined_cells1), list(refined_cells2),
         )
         cells = get_leaf_cells(root, tab1)

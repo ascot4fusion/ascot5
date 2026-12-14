@@ -32,14 +32,14 @@ void BQuadtree2D_init(
  * Patches split a cell into 8 x 8 cells, so the cell within a patch is found
  * with interp_cell on a grid of 9 points over the parent cell.
  *
- * @param xstep Offset between the cell corners in x.
+ * @param xstep Offset between the cell knots in x.
  * @param h Cell size (x, y).
  * @param t Normalized coordinates within the cell (x, y).
  * @param tree The tree.
  * @param x Query point x coordinate.
  * @param y Query point y coordinate.
  *
- * @return Pointer to the data of the cell corner with the smallest x and y.
+ * @return Pointer to the data of the cell knot with the smallest x and y.
  */
 DECLARE_TARGET
 static double *find_cell(
