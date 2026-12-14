@@ -161,9 +161,8 @@ def solve_collocation(
     """Return the weights (n, nfield) of the B-splines at knots whose
     sum equals rhs at the knots.
 
-    ``ny`` is the number of cells of the level in z. The matrix is symmetric,
-    positive definite and has a condition number below 9, so conjugate
-    gradients converge fast.
+    ``ny`` is the number of cells of the level in z. The matrix is sparse and
+    is factorized once for all fields.
     """
     stride = ny + 1
     rows, cols, vals = [], [], []
@@ -175,16 +174,11 @@ def solve_collocation(
             rows.append(np.nonzero(hit)[0])
             cols.append(pos[hit])
             vals.append(np.full(rows[-1].size, wk * wl / 36.0))
-    matrix = sparse.csr_matrix(
+    matrix = sparse.csc_matrix(
         (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
         shape=(keys.size, keys.size),
     )
-    weights = np.empty_like(rhs)
-    for i in range(rhs.shape[1]):
-        weights[:, i], info = spla.cg(matrix, rhs[:, i], rtol=1e-14, atol=0.0)
-        if info != 0:
-            raise RuntimeError("Conjugate gradients did not converge.")
-    return weights
+    return spla.splu(matrix).solve(rhs)
 
 
 def get_sparse_weights(
@@ -475,13 +469,16 @@ def calculate_derivatives(
     for dr, dz, x, lim in ((step, 0.0, r, rlim), (0.0, step, z, zlim)):
         # Shift the three-point stencil inward at the edges
         s = (x - step < lim[0]).astype(float) - (x + step > lim[1])
-        f0, f1, f2 = (
-            field(r + (s + k) * dr, z + (s + k) * dz) for k in (-1, 0, 1)
+        f0, f2 = (
+            field(r + (s + k) * dr, z + (s + k) * dz) for k in (-1, 1)
         )
-        s = s[:, None]
-        derivatives.append(
-            (f2 - f0) / (2 * step) - s * (f2 - 2 * f1 + f0) / step
-        )
+        derivative = (f2 - f0) / (2 * step)
+        # The middle point is needed only where the stencil is shifted
+        e = s != 0
+        if np.any(e):
+            f1 = field(r[e] + s[e] * dr, z[e] + s[e] * dz)
+            derivative[e] -= s[e, None] * (f2[e] - 2 * f1 + f0[e]) / step
+        derivatives.append(derivative)
     return derivatives[0], derivatives[1]
 
 
@@ -647,6 +644,32 @@ def build_quadtree2d(
             values[:, 1] + d_z[:, 0] / r, values[:, 3] - d_r[:, 0] / r,
         ], axis=-1)
 
+    # The field and its R and z derivatives at the sample points. Most points
+    # are sampled again in the next pass, so they are kept between passes.
+    cached_keys = np.empty(0, dtype=np.int64)
+    cached_values = np.empty((0, 12))
+
+    def get_reference(points: np.ndarray) -> np.ndarray:
+        nonlocal cached_keys, cached_values
+        # The sample points are distinct on a grid of 2**-20 coarse cells
+        grid = np.round(points * 2**20).astype(np.int64)
+        keys, first, inverse = np.unique(
+            grid[:, 0] * (ny0 * 2**20 + 1) + grid[:, 1],
+            return_index=True, return_inverse=True,
+        )
+        new = ~np.isin(keys, cached_keys)
+        if np.any(new):
+            r = rlim[0] + points[first[new], 0] * h0[0]
+            z = zlim[0] + points[first[new], 1] * h0[1]
+            cached_keys = np.concatenate((cached_keys, keys[new]))
+            cached_values = np.concatenate((cached_values, np.hstack(
+                (field(r, z), *calculate_derivatives(field, r, z, rlim, zlim))
+            )))
+            order = np.argsort(cached_keys)
+            cached_keys = cached_keys[order]
+            cached_values = cached_values[order]
+        return cached_values[np.searchsorted(cached_keys, keys)][inverse]
+
     refined_cells1: set[tuple[int, int]]
     refined_cells2: set[tuple[int, int]]
 
@@ -668,8 +691,10 @@ def build_quadtree2d(
         r = rlim[0] + points[:, 0] * h0[0]
         z = zlim[0] + points[:, 1] * h0[1]
 
-        values = field(r, z)
-        d_r, d_z = calculate_derivatives(field, r, z, rlim, zlim)
+        reference = get_reference(points)
+        values, d_r, d_z = (
+            reference[:, :4], reference[:, 4:8], reference[:, 8:]
+        )
         b = values[:, 1:]
         jac = np.stack([
             d_r[:, 1], d_z[:, 1], d_r[:, 2], d_z[:, 2], d_r[:, 3], d_z[:, 3],
