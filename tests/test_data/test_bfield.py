@@ -303,9 +303,8 @@ def test_benchmark_quadtree2d_vs_spline2d(tabulated_fields, monkeypatch):
     The quadtree parameters are chosen to achieve error rates comparable to
     the 60x100 ``BfieldSpline2D`` grid (``err B ~ 5e-7``, ``err psi ~ 1e-7``,
     ``err jac ~ 1e-4``), testing both level-0 (``22x36``) and level-1
-    (``8x8`` refined over the plasma band) trees with ``residual=True`` (4
-    stored fields, matching ``BfieldSpline2D`` which always evaluates 4
-    splines). Only the C evaluation is timed, and on a single OpenMP thread.
+    (``8x8`` refined over the plasma band) trees (4 stored fields, matching
+    ``BfieldSpline2D`` which always evaluates 4 splines). Only the C evaluation is timed, and on a single OpenMP thread.
 
     Run with ``pytest -s`` to see the results.
     """
@@ -322,15 +321,15 @@ def test_benchmark_quadtree2d_vs_spline2d(tabulated_fields, monkeypatch):
             )
         return np.column_stack([v.v for v in vals])
 
-    qt_l0 = BfieldToQuadtree(
+    qt_l0 = BfieldToQuadtree2D(
         ascot, ref_field, rlim, zlim, 22, 36,
-        reference.axisrz, reference.psilimits, residual=True,
+        reference.axisrz, reference.psilimits,
         psi_tolerance=5e-6, b_tolerance=2e-5, jac_tolerance=5e-4,
         ).create_input(preview=True)
     plasma_l1 = [(i, j) for i in range(8) for j in range(1, 7)]
-    qt_l1 = BfieldToQuadtree(
+    qt_l1 = BfieldToQuadtree2D(
         ascot, ref_field, rlim, zlim, 8, 8,
-        reference.axisrz, reference.psilimits, residual=True,
+        reference.axisrz, reference.psilimits,
         psi_tolerance=1e-3, b_tolerance=1e-3, jac_tolerance=1e-2,
         split1=plasma_l1,
         ).create_input(preview=True)

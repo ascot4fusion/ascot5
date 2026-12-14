@@ -95,7 +95,7 @@ class BfieldQuadtree2D(InputVariant):
 
     @property
     def c0(self) -> np.ndarray:
-        """Coarse grid point data (nx0+1, ny0+1, nfield, 4)."""
+        """Coarse grid point data (nx0+1, ny0+1, 4, 4)."""
         if self._cdata is not None:
             tree = self._cdata.tree
             return tree.readonly_carray(
@@ -106,7 +106,7 @@ class BfieldQuadtree2D(InputVariant):
 
     @property
     def cn(self) -> np.ndarray:
-        """Patch point data (n1+n2, 9, 9, nfield, 4)."""
+        """Patch point data (n1+n2, 9, 9, 4, 4)."""
         if self._cdata is not None:
             tree = self._cdata.tree
             return tree.readonly_carray(
@@ -203,8 +203,8 @@ class CreateMixin(TreeMixin):
         The arrays are produced by the tree builder. All arrays are indexed with
         :math:`R` before :math:`z`. Each point stores
         ``(f, f_RR, f_zz, f_RRzz)`` of the final field, in physical units, for
-        each field ``psi - psilimits[0]``, ``F = R*Bphi`` and optionally the
-        residual ``B_R``, ``B_z``.
+        each field ``psi - psilimits[0]``, ``F = R*Bphi`` and the residual
+        ``B_R``, ``B_z``.
 
         Parameters
         ----------
@@ -221,9 +221,9 @@ class CreateMixin(TreeMixin):
         tab1 : array_like (n1, 64)
             Level-2 patch index (in ``[n1, n1+n2)``) of each cell of each
             level-1 patch, or -1. Cell ``(i, j)`` of a patch is ``8*i + j``.
-        c0 : array_like (nx0+1, ny0+1, nfield, 4)
+        c0 : array_like (nx0+1, ny0+1, 4, 4)
             Coarse grid point data.
-        cn : array_like (n1+n2, 9, 9, nfield, 4)
+        cn : array_like (n1+n2, 9, 9, 4, 4)
             Patch point data, level-1 patches first.
         note : str, *optional*
             A short note to document this data.
@@ -251,9 +251,8 @@ class CreateMixin(TreeMixin):
             tab1 = v.validate("tab1", tab1, (-1, 64), dtype="i4")
         nx0, ny0 = root.shape
         with utils.validate_variables() as v:
-            c0 = v.validate("c0", c0, (nx0 + 1, ny0 + 1, -1, 4))
-        with utils.validate_variables() as v:
-            cn = v.validate("cn", cn, (-1, 9, 9, c0.shape[2], 4))
+            c0 = v.validate("c0", c0, (nx0 + 1, ny0 + 1, 4, 4))
+            cn = v.validate("cn", cn, (-1, 9, 9, 4, 4))
 
         leaf = BfieldQuadtree2D(note=note)
         leaf._stage(

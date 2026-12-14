@@ -79,12 +79,11 @@ err_t BfieldQuadtree2D_eval_b(
     int interperr =
         BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, bfield->tree.nfield, r, z);
 
-    /* Fields: psi, F = R*Bphi, and optionally residual B_R, B_z */
-    int dbrz = bfield->tree.nfield == 4;
+    /* Fields: psi, F = R*Bphi, residual B_R, residual B_z */
     real *psi_dpsi = &f_df[0], *f = &f_df[6];
-    b[0] = -psi_dpsi[2] / r + (dbrz ? f_df[12] : 0);
+    b[0] = -psi_dpsi[2] / r + f_df[12];
     b[1] = f[0] / r;
-    b[2] = psi_dpsi[1] / r + (dbrz ? f_df[18] : 0);
+    b[2] = psi_dpsi[1] / r + f_df[18];
 
     err = ERROR_CHECK(
         err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE,
@@ -100,23 +99,22 @@ err_t BfieldQuadtree2D_eval_b_db(
     int interperr =
         BQuadtree2D_eval_f_ddf(f_df, &bfield->tree, bfield->tree.nfield, r, z);
 
-    /* Fields: psi, F = R*Bphi, and optionally residual B_R, B_z */
-    int dbrz = bfield->tree.nfield == 4;
+    /* Fields: psi, F = R*Bphi, residual B_R, residual B_z */
     real *psi_dpsi = &f_df[0], *f = &f_df[6];
-    b_db[0] = -psi_dpsi[2] / r + (dbrz ? f_df[12] : 0);
-    b_db[3] = psi_dpsi[2] / (r * r) - psi_dpsi[5] / r + (dbrz ? f_df[13] : 0);
+    b_db[0] = -psi_dpsi[2] / r + f_df[12];
+    b_db[3] = psi_dpsi[2] / (r * r) - psi_dpsi[5] / r + f_df[13];
     b_db[4] = 0;
-    b_db[5] = -psi_dpsi[4] / r + (dbrz ? f_df[14] : 0);
+    b_db[5] = -psi_dpsi[4] / r + f_df[14];
 
     b_db[1] = f[0] / r;
     b_db[6] = f[1] / r - f[0] / (r * r);
     b_db[7] = 0;
     b_db[8] = f[2] / r;
 
-    b_db[2] = psi_dpsi[1] / r + (dbrz ? f_df[18] : 0);
-    b_db[9] = -psi_dpsi[1] / (r * r) + psi_dpsi[3] / r + (dbrz ? f_df[19] : 0);
+    b_db[2] = psi_dpsi[1] / r + f_df[18];
+    b_db[9] = -psi_dpsi[1] / (r * r) + psi_dpsi[3] / r + f_df[19];
     b_db[10] = 0;
-    b_db[11] = psi_dpsi[5] / r + (dbrz ? f_df[20] : 0);
+    b_db[11] = psi_dpsi[5] / r + f_df[20];
 
     err = ERROR_CHECK(
         err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE,

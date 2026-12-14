@@ -2,8 +2,7 @@
  * @file bfield_quadtree2d.h
  * Axisymmetric tokamak magnetic field stored in an adaptive spline tree.
  *
- * The tree stores psi - psi_axis and F = R*Bphi, optionally followed by
- * residual B_R and B_z.
+ * The tree stores psi - psi_axis, F = R*Bphi, and the residual B_R and B_z.
  */
 #ifndef BFIELD_QUADTREE2D_H
 #define BFIELD_QUADTREE2D_H

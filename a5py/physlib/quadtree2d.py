@@ -579,7 +579,6 @@ def build_quadtree2d(
         psi_tolerance: float,
         b_tolerance: float,
         jac_tolerance: float,
-        residual: bool = False,
         split1: np.ndarray | None = None,
         split2: np.ndarray | None = None,
         ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict]:
@@ -613,12 +612,6 @@ def build_quadtree2d(
         Maximum ``abs(delta B) / abs(B)``.
     jac_tolerance : float
         Maximum ``1 m * abs(delta grad B) / abs(B)``.
-    residual : bool, *optional*
-        Also store the part of ``(B_R, B_z)`` not given by psi.
-
-        Otherwise B_R and B_z are given by psi alone, which keeps the field
-        divergence-free, and ValueError is raised if the field's B_R and B_z
-        differ from them by more than the tolerance.
     split1 : np.ndarray, *optional*
         Coarse cells ``(i0, j0)`` ``(n, 2)`` that are always split into level
         1.
@@ -648,13 +641,11 @@ def build_quadtree2d(
             r: np.ndarray, z: np.ndarray
             ) -> np.ndarray:
         values = field(r, z)
-        fields = [values[:, 0] - psilimits[0], r * values[:, 2]]
-        if residual:
-            d_r, d_z = calculate_derivatives(field, r, z, rlim, zlim)
-            fields += [
-                values[:, 1] + d_z[:, 0] / r, values[:, 3] - d_r[:, 0] / r,
-            ]
-        return np.stack(fields, axis=-1)
+        d_r, d_z = calculate_derivatives(field, r, z, rlim, zlim)
+        return np.stack([
+            values[:, 0] - psilimits[0], r * values[:, 2],
+            values[:, 1] + d_z[:, 0] / r, values[:, 3] - d_r[:, 0] / r,
+        ], axis=-1)
 
     refined_cells1: set[tuple[int, int]]
     refined_cells2: set[tuple[int, int]]
@@ -680,19 +671,6 @@ def build_quadtree2d(
         values = field(r, z)
         d_r, d_z = calculate_derivatives(field, r, z, rlim, zlim)
         b = values[:, 1:]
-        if not residual:
-            # The tree's B_R and B_z are given by psi
-            b_psi = np.stack(
-                [-d_z[:, 0] / r, values[:, 2], d_r[:, 0] / r], axis=-1
-            )
-            mismatch = np.linalg.norm(b - b_psi, axis=-1)
-            if np.any(mismatch > tol[1] * np.linalg.norm(b, axis=-1)):
-                raise ValueError(
-                    "B_R and B_z of the field differ from those given by psi "
-                    "by more than the tolerance of B. Store the difference "
-                    "with residual=True or raise the tolerance."
-                )
-            b = b_psi
         jac = np.stack([
             d_r[:, 1], d_z[:, 1], d_r[:, 2], d_z[:, 2], d_r[:, 3], d_z[:, 3],
         ], axis=-1)

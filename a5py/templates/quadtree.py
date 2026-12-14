@@ -22,7 +22,6 @@ class BfieldToQuadtree2D(InputTemplate):
         ny0: int,
         axisrz,
         psilimits,
-        residual: bool = False,
         psi_tolerance: float = 1e-6,
         b_tolerance: float = 1e-5,
         jac_tolerance: float = 1e-4,
@@ -58,15 +57,6 @@ class BfieldToQuadtree2D(InputTemplate):
             Magnetic axis :math:`(R, z)` coordinates.
         psilimits : array_like (2,)
             Poloidal flux values on the magnetic axis and on the separatrix.
-        residual : bool, *optional*
-            Also store the part of :math:`B_R` and :math:`B_z` that is not
-            given by psi.
-
-            By default they are given by psi alone, which keeps the field
-            divergence-free, and ``ValueError`` is raised if the field does
-            not agree with psi within the tolerance of B. Storing the residual
-            reproduces the field but doubles the size of the tree, and the
-            field is no longer divergence-free.
         psi_tolerance : float, *optional*
             Maximum error of psi relative to
             :math:`|\psi_\mathrm{sep} - \psi_\mathrm{axis}|`.
@@ -104,7 +94,7 @@ class BfieldToQuadtree2D(InputTemplate):
 
         root, tab1, c0, cn, self.report = quadtree2d.build_quadtree2d(
             field, rlim.v, zlim.v, nx0, ny0, psilimits.v, evaluate_tree,
-            psi_tolerance, b_tolerance, jac_tolerance, residual=residual,
+            psi_tolerance, b_tolerance, jac_tolerance,
             split1=split1, split2=split2,
             )
         data = {
@@ -184,7 +174,6 @@ class GriddedBfieldToQuadtree2D(BfieldToQuadtree2D):
             rgrid = v.validate("rgrid", rgrid, (-1,), "m")
             zgrid = v.validate("zgrid", zgrid, (-1,), "m")
         nr, nz = rgrid.size, zgrid.size
-        residual = br is not None or bz is not None
         with utils.validate_variables() as v:
             psi = v.validate("psi", psi, (nr, nz), "Wb/rad")
             bphi = v.validate("bphi", bphi, (nr, nz), "T")
@@ -212,7 +201,7 @@ class GriddedBfieldToQuadtree2D(BfieldToQuadtree2D):
 
         super().__init__(
             ascot, field, rgrid[[0, -1]], zgrid[[0, -1]], nx0, ny0, axisrz,
-            psilimits, residual=residual, psi_tolerance=psi_tolerance,
+            psilimits, psi_tolerance=psi_tolerance,
             b_tolerance=b_tolerance, jac_tolerance=jac_tolerance,
             split1=split1, split2=split2,
             )

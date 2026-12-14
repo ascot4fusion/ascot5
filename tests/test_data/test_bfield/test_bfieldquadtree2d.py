@@ -64,9 +64,11 @@ def _bump(extra_bz=0.0):
 
 
 def _bump_target(r, z):
-    """Stored fields (psi - psi_axis, R*B_phi) of the bump field."""
+    """Stored fields (psi - psi_axis, R*B_phi, residual B_R, residual B_z) of
+    the bump field, whose residual is zero."""
     values = _bump()(r, z)
-    return np.stack([values[:, 0], r * values[:, 2]], axis=-1)
+    zero = np.zeros_like(r)
+    return np.stack([values[:, 0], r * values[:, 2], zero, zero], axis=-1)
 
 
 def _relative_b_error(leaf, field, r, z):
@@ -87,7 +89,10 @@ def test_bicubic_is_exact(ascot):
         return polynomial.polyval2d(r - 6.0, z, c)
 
     def target(r, z):
-        return np.stack([psi(r, z), np.full_like(r, 30.0)], axis=-1)
+        zero = np.zeros_like(r)
+        return np.stack(
+            [psi(r, z), np.full_like(r, 30.0), zero, zero], axis=-1
+        )
 
     root, tab1, c0, cn = build_quadtree2d_from_given_cells(
         target, RLIM, ZLIM, 8, 8, [(3, 3), (3, 4), (4, 4)],
@@ -151,23 +156,21 @@ def test_c2_across_cell_edges(ascot):
     ],
     indirect=True,
 )
-@pytest.mark.parametrize("residual", [False, True])
-def test_create_bfieldquadtree2d(ascot, helpers, residual):
+def test_create_bfieldquadtree2d(ascot, helpers):
     """Test creation, properties, export, HDF5 and evaluation of the input."""
-    field = _bump(extra_bz=0.01 if residual else 0.0)
+    field = _bump(extra_bz=0.01)
     template = BfieldToQuadtree2D(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 8, 8, AXISRZ, PSILIMITS,
-        residual=residual, **TOLERANCES,
+        **TOLERANCES,
     )
     obj = ascot.data.create_bfieldquadtree2d(**template.data)
     out = obj.export()
     assert set(out.keys()) == {
         "rlim", "zlim", "axisrz", "psilimits", "root", "tab1", "c0", "cn",
     }
-    nfield = 4 if residual else 2
     assert obj.root.shape == (8, 8)
-    assert obj.c0.shape == (9, 9, nfield, 4)
-    assert obj.cn.shape[1:] == (9, 9, nfield, 4)
+    assert obj.c0.shape == (9, 9, 4, 4)
+    assert obj.cn.shape[1:] == (9, 9, 4, 4)
     assert obj.cn.shape[0] > 0
     np.testing.assert_allclose(obj.rlim.v, RLIM)
     np.testing.assert_allclose(obj.zlim.v, ZLIM)
@@ -250,16 +253,12 @@ def test_local_feature_is_refined_locally(ascot):
 
 
 def test_residual(ascot):
-    """B_R and B_z not given by psi raise an error, unless they are stored."""
+    """B_R and B_z not given by psi are stored and reproduced."""
     field = _bump(extra_bz=0.01)
-    args = (
+    template = BfieldToQuadtree2D(
         ascot, field, RLIM * unyt.m, ZLIM * unyt.m, 12, 12, AXISRZ, PSILIMITS,
+        **TOLERANCES,
     )
-    with pytest.raises(ValueError):
-        BfieldToQuadtree2D(*args, **TOLERANCES)
-
-    template = BfieldToQuadtree2D(*args, residual=True, **TOLERANCES)
-    assert template.data["c0"].shape[2] == 4
     assert template.report["unmet"] == 0
     r, z = _random_points()
     leaf = template.create_input(preview=True)

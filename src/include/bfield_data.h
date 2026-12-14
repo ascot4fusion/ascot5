@@ -120,8 +120,8 @@ typedef struct
 /**
  * Adaptive spline-tree axisymmetric magnetic field data.
  *
- * Fields in the tree: psi - psilimits[0] [Wb/rad], F = R*Bphi [T*m], and
- * optionally the residual B_R, B_z [T].
+ * Fields in the tree: psi - psilimits[0] [Wb/rad], F = R*Bphi [T*m], and the
+ * residual B_R, B_z [T].
  */
 typedef struct
 {
