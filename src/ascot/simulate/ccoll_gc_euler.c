@@ -175,13 +175,13 @@ void mccc_gc_euler(
             {
                 errflag = Bfield_eval_b_db(
                     B_dB, Xout_rpz[0], Xout_rpz[1], Xout_rpz[2],
-                    p->time[i] + h[i], bfield);
+                    p->time[i] + h[i], bfield, &p->mesh_hint[i]);
             }
             if (!errflag)
             {
                 errflag = Bfield_eval_psi(
                     psi, Xout_rpz[0], Xout_rpz[1], Xout_rpz[2],
-                    p->time[i] + h[i], bfield);
+                    p->time[i] + h[i], bfield, &p->mesh_hint[i]);
             }
             if (!errflag)
             {

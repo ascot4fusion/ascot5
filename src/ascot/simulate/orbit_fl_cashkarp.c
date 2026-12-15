@@ -49,7 +49,7 @@ void step_fl_cashkarp(
             {
                 errflag = Bfield_eval_b(
                     k2, tempy[0], tempy[1], tempy[2], t0 + (1.0 / 5) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             normB = (math_normc(k2[0], k2[1], k2[2])) * direction;
             k2[0] /= normB;
@@ -66,7 +66,7 @@ void step_fl_cashkarp(
             {
                 errflag = Bfield_eval_b(
                     k3, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 10) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             normB = (math_normc(k3[0], k3[1], k3[2])) * direction;
             k3[0] /= normB;
@@ -84,7 +84,7 @@ void step_fl_cashkarp(
             {
                 errflag = Bfield_eval_b(
                     k4, tempy[0], tempy[1], tempy[2], t0 + (3.0 / 5) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             normB = (math_normc(k4[0], k4[1], k4[2])) * direction;
             k4[0] /= normB;
@@ -101,7 +101,8 @@ void step_fl_cashkarp(
             if (!errflag)
             {
                 errflag = Bfield_eval_b(
-                    k5, tempy[0], tempy[1], tempy[2], t0 + h[i], bfield);
+                    k5, tempy[0], tempy[1], tempy[2], t0 + h[i], bfield,
+                    &mrk->mesh_hint[i]);
             }
             normB = (math_normc(k5[0], k5[1], k5[2])) * direction;
             k5[0] /= normB;
@@ -121,7 +122,7 @@ void step_fl_cashkarp(
             {
                 errflag = Bfield_eval_b(
                     k6, tempy[0], tempy[1], tempy[2], t0 + (7.0 / 8) * h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             normB = (math_normc(k6[0], k6[1], k6[2])) * direction;
             k6[0] /= normB;
@@ -171,7 +172,7 @@ void step_fl_cashkarp(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, mrk->r[i], mrk->phi[i], mrk->z[i],
-                    mrk->time[i] + h[i], bfield);
+                    mrk->time[i] + h[i], bfield, &mrk->mesh_hint[i]);
             }
             mrk->br[i] = b_db[0];
             mrk->dbrdr[i] = b_db[3];
@@ -194,7 +195,7 @@ void step_fl_cashkarp(
             {
                 errflag = Bfield_eval_psi(
                     psi, mrk->r[i], mrk->phi[i], mrk->z[i], mrk->time[i] + h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {
@@ -264,7 +265,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k1[0] = bpert[0];
             k1[1] = bpert[1];
@@ -284,7 +286,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k2[0] = bpert[0];
             k2[1] = bpert[1];
@@ -305,7 +308,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k3[0] = bpert[0];
             k3[1] = bpert[1];
@@ -327,7 +331,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k4[0] = bpert[0];
             k4[1] = bpert[1];
@@ -349,7 +354,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k5[0] = bpert[0];
             k5[1] = bpert[1];
@@ -373,7 +379,8 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Mhd_eval_perturbation(
                     bpert, epert, Phipert, tempy[0], tempy[1], tempy[2], t0,
-                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata);
+                    pertonly, MHD_INCLUDE_ALL, mhddata, bfield, boozerdata,
+                    &mrk->mesh_hint[i]);
             }
             k6[0] = bpert[0];
             k6[1] = bpert[1];
@@ -430,7 +437,7 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Bfield_eval_b_db(
                     b_db, mrk->r[i], mrk->phi[i], mrk->z[i],
-                    mrk->time[i] + h[i], bfield);
+                    mrk->time[i] + h[i], bfield, &mrk->mesh_hint[i]);
             }
             mrk->br[i] = b_db[0];
             mrk->dbrdr[i] = b_db[3];
@@ -453,7 +460,7 @@ void step_fl_cashkarp_mhd(
             {
                 errflag = Bfield_eval_psi(
                     psi, mrk->r[i], mrk->phi[i], mrk->z[i], mrk->time[i] + h[i],
-                    bfield);
+                    bfield, &mrk->mesh_hint[i]);
             }
             if (!errflag)
             {

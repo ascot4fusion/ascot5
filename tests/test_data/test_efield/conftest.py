@@ -5,6 +5,7 @@ import unyt
 import numpy as np
 from a5py.libascot import LIBASCOT, init_fun
 from a5py.data.bfield import Bfield
+from a5py.data.bfield.mesh2d import MeshIndex
 from a5py.data.efield import Efield
 
 init_fun(
@@ -16,6 +17,7 @@ init_fun(
     ct.c_double,
     ct.POINTER(Efield),
     ct.POINTER(Bfield),
+    ct.POINTER(MeshIndex),
     restype=ct.c_int,
 )
 
@@ -41,6 +43,7 @@ class Helpers:
                 t[i],
                 ct.byref(obj),
                 ct.byref(bobj),
+                None,
             )
             if err:
                 assert np.allclose(e[i, :], [0, 0, 0])

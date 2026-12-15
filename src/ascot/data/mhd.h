@@ -48,12 +48,15 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(mhd, bfield, boozer, include_mode)
  * @param mhd The MHD data.
  * @param bfield The magnetic field data.
  * @param boozer The Boozer coordinate data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t Mhd_eval_alpha_Phi(
     real alpha[5], real Phi[5], real r, real phi, real z, real t,
-    size_t include_mode, Mhd *mhd, Bfield *bfield, Boozer *boozer);
+    size_t include_mode, Mhd *mhd, Bfield *bfield, Boozer *boozer,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(
@@ -76,13 +79,15 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(
  * @param mhd Mhd data.
  * @param bfield Magnetic field data.
  * @param boozer The Boozer coordinate data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Non-zero err_t value if evaluation failed, zero otherwise
  */
 err_t Mhd_eval_perturbation(
     real b[3], real e[3], real Phi[1], real r, real phi, real z, real t,
     int include_background, size_t include_mode, Mhd *mhd, Bfield *bfield,
-    Boozer *boozer);
+    Boozer *boozer, mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 GPU_DECLARE_TARGET_SIMD_UNIFORM(mhd)

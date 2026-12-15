@@ -67,12 +67,15 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(mhd, bfield, boozer, include_mode)
  * @param mhd The MHD data.
  * @param bfield The magnetic field data.
  * @param boozer The Boozer coordinate data.
+ * @param mesh_hint Optional triangle where the query point search starts.
+ *        Updated if the evaluation succeeded.
  *
  * @return Zero if the evaluation succeeded.
  */
 err_t MhdDynamic_eval_alpha_Phi(
     real alpha[5], real Phi[5], real r, real phi, real z, real t,
-    size_t include_mode, MhdDynamic *mhd, Bfield *bfield, Boozer *boozer);
+    size_t include_mode, MhdDynamic *mhd, Bfield *bfield, Boozer *boozer,
+    mesh_index_t *mesh_hint);
 DECLARE_TARGET_END
 
 #endif
