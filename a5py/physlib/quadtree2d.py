@@ -25,7 +25,7 @@ Weights = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
 
 def get_z_order2d(i: np.ndarray, j: np.ndarray) -> np.ndarray:
-    """Return the Z-order keys of non-negative integers ``(i, j)``. 
+    """Return the Z-order keys of non-negative integers ``(i, j)``.
     Better cache hits"""
 
     def split_bits(v: np.ndarray) -> np.ndarray:
@@ -227,7 +227,7 @@ def get_spline_values(
 
 
 def get_knot_values(w: np.ndarray, hx: float, hy: float) -> np.ndarray:
-    """Return the knot values ``(f, f_RR, f_zz, f_RRzz)`` at the corners 
+    """Return the knot values ``(f, f_RR, f_zz, f_RRzz)`` at the corners
     of a cell, from the weights of the B-splines centred at them.
 
     The knot values at the four corners of a cell determine the spline in the
@@ -583,9 +583,8 @@ def build_quadtree2d(
     tolerances.
 
     Each pass fits the tree, compares it with the field in every leaf cell, and
-    splits the cells whose error exceeds half the tolerance. The passes start
-    from the cells given in ``split1`` and ``split2`` and end when nothing more
-    can be split.
+    splits the cells whose error exceeds half the tolerance. You can also pass
+    split1 and split2 to force cells to be split to L1/L2.
 
     Parameters
     ----------
