@@ -207,6 +207,11 @@ void ascot_eval_collcoefs(
     real dQ[nspecies][npnt], real dDpara[nspecies][npnt]);
 
 /**
+ * Evaluate physlib.h formulas excluding the collision coefficients.
+ */
+void ascot_eval_physlib(const real in[24], real out[30]);
+
+/**
  * Return size of the ``real`` type.
  *
  * This can be used to determine if the code was compiled in single or double

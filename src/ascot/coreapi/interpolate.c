@@ -237,6 +237,76 @@ void ascot_eval_collcoefs(
     }
 }
 
+void ascot_eval_physlib(const real in[24], real out[30])
+{
+    real m       = in[0];
+    real q       = in[1];
+    real v       = in[2];
+    real gamma   = in[3];
+    real p       = in[4];
+    real mu      = in[5];
+    real vpar    = in[6];
+    real ppar    = in[7];
+    real xi      = in[8];
+    real B       = in[9];
+    real R       = in[10];
+    real pphi    = in[11];
+    real psi     = in[12];
+    real Bphi    = in[13];
+    real ekin    = in[14];
+    real gyrof   = in[15];
+
+    real pvec[3] = {in[16], in[17], in[18]};
+    real Bvec[3] = {in[19], in[20], in[21]};
+
+    real Dpara = in[22];
+    real Dperp = in[23];
+
+    /* Relativistic kinematics */
+    out[0]  = physlib_gamma_vnorm(v);
+    out[1]  = physlib_vnorm_gamma(gamma);
+    out[2]  = physlib_gamma_pnorm(m, p);
+    out[3]  = physlib_pnorm_gamma(m, gamma);
+    out[4]  = physlib_gamma_vpar(m, mu, vpar, B);
+    out[5]  = physlib_gamma_ppar(m, mu, ppar, B);
+    out[6]  = physlib_Ekin_gamma(m, gamma);
+    out[7]  = physlib_gamma_Ekin(m, ekin);
+    out[8]  = physlib_Ekin_pnorm(m, p);
+    out[9]  = physlib_Ekin_ppar(m, mu, ppar, B);
+    out[10] = physlib_vnorm_pnorm(m, p);
+    out[11] = physlib_pnorm_vnorm(m, v);
+
+    /* Guiding-centre quantities */
+    out[12] = physlib_gc_ppar(p, xi);
+    out[13] = physlib_gc_mu(m, p, xi, B);
+    out[14] = physlib_gc_p(m, mu, ppar, B);
+    out[15] = physlib_gc_xi(m, mu, ppar, B);
+
+    /* Gyroradius and gyrofrequency */
+    out[16] = physlib_gyrolength_p(q, pvec, Bvec);
+    out[17] = physlib_gyrolength_mu(m, q, mu, B);
+    out[18] = physlib_gyrofreq_pnorm(m, q, p, B);
+    out[19] = physlib_gyrofreq_ppar(m, q, mu, ppar, B);
+
+    /* Toroidal canonical momentum */
+    out[20] = physlib_ptoroid_fo(q, R, pphi, psi);
+    out[21] = physlib_ptoroid_gc(q, R, ppar, psi, B, Bphi);
+
+    /* Perpendicular quantities and momentum conversions */
+    out[22] = physlib_vperp_gc(v, vpar);
+    out[23] = physlib_pperp_gc(p, ppar);
+    out[24] = physlib_ppar_Ekin(m, ekin, mu, B);
+    out[25] = physlib_vperp_mu(m, mu, B, gamma);
+    out[26] = physlib_ppar_mu(m, mu, B, q, gyrof);
+    out[27] = physlib_ppar_pphi(B, R, Bphi, pphi, q, psi);
+
+    /* ALD radiation reaction */
+    out[28] = physlib_ald_force_inverse_of_chartime(q, m, B, gamma);
+
+    /* Spatial diffusion coefficient */
+    out[29] = mccc_coefs_DX(xi, Dpara, Dperp, gyrof);
+}
+
 /**
  * Evaluate ICRH electric field and the resonance condition.
  *

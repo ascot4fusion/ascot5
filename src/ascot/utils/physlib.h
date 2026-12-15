@@ -242,7 +242,7 @@
  * - \f$\mathbf{B}\f$ is magnetic field vector [T]
  */
 #define physlib_gyrolength_p(q, p, B)                                          \
-    (sqrt( (math_dot(p,p)*math_dot(B,B) - math_dot(p, B)*math_dot(p, B) ) ) /   \
+    (sqrt( (math_dot(p,p)*math_dot(B,B) - math_dot(p, B)*math_dot(p, B) ) ) /  \
     (fabs(q) * math_dot(B, B)) )
 
 /**
@@ -341,7 +341,7 @@
  * - \f$v_{\parallel}\f$ is parallel velocity component [m/s]
  */
 #define physlib_vperp_gc(v, vpar)                                              \
-    sqrt(((v) - fabs(vpar)) * ((v) + fabs(vpar)))
+    sqrt(((v) - (vpar)) * ((v) + (vpar)))
 
 /**
  * @brief Evaluate perpendicular momentum from momentum norm and parallel
@@ -356,7 +356,7 @@
  * - \f$p_{\parallel}\f$ is parallel momentum component [kg m/s]
  */
 #define physlib_pperp_gc(p,ppar)                                               \
-    sqrt(((p) - fabs(ppar)) * ((p) + fabs(ppar)))
+    sqrt(((p) - (ppar)) * ((p) + (ppar)))
 
 /**
  * @brief Evaluate magnitude of parallel momentum from kinetic energy
@@ -395,7 +395,8 @@
 
 /**
  * @brief  Evaluates magnitude of parallel momentum from magnetic moment and
- * gyrofrequency.
+ * gyrofrequency. Relative error ~one order of magnitude higher than with other
+ * ppar formulas.
  *
  * \f$abs(p_{\parallel}) = mc\sqrt{\left(\frac{qB}{\Omega m}\right)^2 - \frac{2
  *                         \mu B}{mc^2} - 1}\f$
@@ -413,8 +414,8 @@
  */
 #define physlib_ppar_mu(m, mu, B, q, gyrof)                                    \
     ((m) * CONST_C *                                                           \
-     sqrt((fabs(q) * (B) / ((gyrof) * (m))) *                                  \
-          (fabs(q) * (B) / ((gyrof) * (m))) -                                  \
+     sqrt(((q) * (B) / ((gyrof) * (m))) *                                      \
+          ((q) * (B) / ((gyrof) * (m))) -                                      \
           2.0 * (mu) * (B) / ((m) * CONST_C2) - 1.0))
 
 // ISSUE: SEEMS TO CONTAIN A BUG!
