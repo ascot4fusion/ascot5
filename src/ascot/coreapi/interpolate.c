@@ -194,12 +194,14 @@ void ascot_eval_collcoefs(
 
     for (size_t i = 0; i < nspecies; i++)
     {
+        real qa_c = qa * CONST_E;
+        real qb_c = qb[i] * CONST_E;
         CPU_PARALLELIZE_LOOP
         for (size_t k = 0; k < npnt; k++)
         {
 
             real clogab[MAX_SPECIES];
-            mccc_coefs_clog(clogab, ma, qa, va[k], nspecies, mb, qb, nb, Tb);
+            mccc_coefs_clog(clogab, ma, qa_c, va[k], nspecies, mb, qb, nb, Tb);
 
             real vb = sqrt(2 * Tb[i] / mb[i]);
             real x = va[k] / vb;
@@ -207,17 +209,17 @@ void ascot_eval_collcoefs(
             mccc_coefs_mufun(mufun, x);
 
             real Fb = mccc_coefs_F(
-                ma, qa, mb[i], qb[i], nb[i], vb, clogab[i], mufun[0]);
+                ma, qa_c, mb[i], qb_c, nb[i], vb, clogab[i], mufun[0]);
             real Qb = mccc_coefs_Q(
-                ma, qa, mb[i], qb[i], nb[i], vb, clogab[i], mufun[0]);
+                ma, qa_c, mb[i], qb_c, nb[i], vb, clogab[i], mufun[0]);
             real dQb = mccc_coefs_dQ(
-                ma, qa, mb[i], qb[i], nb[i], vb, clogab[i], mufun[2]);
+                ma, qa_c, mb[i], qb_c, nb[i], vb, clogab[i], mufun[2]);
             real Dparab = mccc_coefs_Dpara(
-                ma, qa, va[k], qb[i], nb[i], vb, clogab[i], mufun[0]);
+                ma, qa_c, va[k], qb_c, nb[i], vb, clogab[i], mufun[0]);
             real Dperpb = mccc_coefs_Dperp(
-                ma, qa, va[k], qb[i], nb[i], vb, clogab[i], mufun[1]);
+                ma, qa_c, va[k], qb_c, nb[i], vb, clogab[i], mufun[1]);
             real dDparab = mccc_coefs_dDpara(
-                ma, qa, va[k], qb[i], nb[i], vb, clogab[i], mufun[0], mufun[2]);
+                ma, qa_c, va[k], qb_c, nb[i], vb, clogab[i], mufun[0], mufun[2]);
             real Kb = mccc_coefs_K(va[k], Dparab, dDparab, Qb);
             real nub = mccc_coefs_nu(va[k], Dperpb);
 
