@@ -26,7 +26,7 @@ class Struct(DataStruct):
 init_fun(
     "EfieldCartesian_init",
     ctypes.POINTER(Struct),
-    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
 )
 
 init_fun("EfieldCartesian_free", ctypes.POINTER(Struct))

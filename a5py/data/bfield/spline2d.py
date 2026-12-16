@@ -30,10 +30,10 @@ class Struct(DataStruct):
 init_fun(
     "BfieldSpline2D_init",
     ctypes.POINTER(Struct),
-    *(2*[ctypes.c_size_t]),
-    *(8*[ndpointer(ctypes.c_double)]),
+    *(2 * [ctypes.c_size_t]),
+    *(8 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("BfieldSpline2D_free", ctypes.POINTER(Struct))
 

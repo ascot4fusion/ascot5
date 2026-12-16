@@ -40,8 +40,8 @@ init_fun(
     "PlasmaDynamic1D_init",
     ctypes.POINTER(Struct),
     *(3 * [ctypes.c_size_t]),
-    *(3 * [ndpointer(ctypes.c_int32)]),
-    *(8 * [ndpointer(ctypes.c_double)]),
+    *(3 * [ndpointer(ctypes.c_int32, flags="C_CONTIGUOUS")]),
+    *(8 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
 )
 
 init_fun("PlasmaDynamic1D_free", ctypes.POINTER(Struct))

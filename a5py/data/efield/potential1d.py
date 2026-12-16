@@ -27,8 +27,8 @@ init_fun(
     "EfieldPotential1D_init",
     ctypes.POINTER(Struct),
     ctypes.c_size_t,
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
 )
 
 init_fun("EfieldPotential1D_free", ctypes.POINTER(Struct))

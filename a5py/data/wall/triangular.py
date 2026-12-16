@@ -43,10 +43,10 @@ init_fun(
     "WallTriangular3D_init",
     ctypes.POINTER(Struct),
     ctypes.c_int32,
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_int32),
+    ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+    ndpointer(ctypes.c_int32, flags="C_CONTIGUOUS"),
     restype=ctypes.c_int32,
-    )
+)
 
 init_fun("WallTriangular3D_free")
 

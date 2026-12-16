@@ -124,8 +124,8 @@ class NbiBundle(InputVariant):
         init.restype = ctypes.c_int32
         init.argtypes = [
             ctypes.POINTER(__class__.Struct),
-            ndpointer(ctypes.c_double),
-            ]
+            ndpointer(ctypes.c_double, flags="C_CONTIGUOUS"),
+        ]
         if not self._staged:
             if init(
                 ctypes.byref(self._struct_),

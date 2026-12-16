@@ -36,8 +36,8 @@ init_fun(
     ctypes.c_size_t,
     ctypes.c_size_t,
     ctypes.c_size_t,
-    *(2 * [ndpointer(ctypes.c_int32)]),
-    *(5 * [ndpointer(ctypes.c_double)]),
+    *(2 * [ndpointer(ctypes.c_int32, flags="C_CONTIGUOUS")]),
+    *(5 * [ndpointer(ctypes.c_double, flags="C_CONTIGUOUS")]),
 )
 
 init_fun("NeutralArbitrary_free", ctypes.POINTER(Struct))
