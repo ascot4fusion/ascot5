@@ -272,7 +272,7 @@ int Linear3D_eval_f(real f[1], Linear3D *linear, real x, real y, real z)
     return err;
 }
 
-int Linear2D_eval_f_df(real f_df[3], Linear2D *linear, real x, real y)
+int Linear2D_eval_f_ddf(real f_ddf[6], Linear2D *linear, real x, real y)
 {
     real c00, c01, c10, c11;
     real c0, c1;
@@ -343,15 +343,20 @@ int Linear2D_eval_f_df(real f_df[3], Linear2D *linear, real x, real y)
     c0 = c00 * (1 - dx) + c10 * dx;
     c1 = c01 * (1 - dx) + c11 * dx;
     /* Finally we interpolate these values along y */
-    f_df[0] = c0 * (1 - dy) + c1 * dy;
+    f_ddf[0] = c0 * (1 - dy) + c1 * dy;
 
     real xgi = 1.0 / linear->dx;
     real ygi = 1.0 / linear->dy;
 
     /* f_x */
-    f_df[1] = ((c10 - c00) * (1 - dy) + (c11 - c01) * dy) * xgi;
+    f_ddf[1] = ((c10 - c00) * (1 - dy) + (c11 - c01) * dy) * xgi;
     /* f_y */
-    f_df[2] = (c1 - c0) * ygi;
+    f_ddf[2] = (c1 - c0) * ygi;
+    /* f_xx and f_yy vanish as the interpolant is linear along each axis */
+    f_ddf[3] = 0.0;
+    f_ddf[4] = 0.0;
+    /* f_xy */
+    f_ddf[5] = (c11 - c01 - c10 + c00) * xgi * ygi;
 
     return 0;
 }
