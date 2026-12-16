@@ -359,7 +359,7 @@ class SimulationOptions(Lockable):
             Initialized parameters.
         """
         # path = Path(path)
-        with open(path, "r") as f:
+        with open(path, "rb") as f:
             data = tomllib.load(f)
 
         return SimulationOptions.from_dict(**data)

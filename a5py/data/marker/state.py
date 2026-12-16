@@ -342,7 +342,7 @@ class MarkerState():
 
         marker_quantities = [
             "r", "z", "phi", "time", "charge", "weight", "vr", "vphi",
-            "vz", "mass"
+            "vz", "mass", "ids"
         ]
         marker_quantities += [
             "gyroangle", "pitch", "ekin",

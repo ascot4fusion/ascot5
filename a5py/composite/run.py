@@ -160,6 +160,26 @@ class Run(OutputVariant):
             data = data[0]
         return data
 
+    def getstate_list(self):
+        """Print available fundamental marker-state quantities."""
+        import textwrap
+        marker_quantities = [
+            "r", "z", "phi", "time", "charge", "weight", "vr", "vphi",
+            "vz", "mass", "ids", "gyroangle", "pitch", "ekin",
+        ]
+
+        field_quantities = [
+            "psidr", "psidphi", "psidz", "br", "bphi", "bz", "psi",
+            "brdr", "brdphi", "brdz", "bphidr", "bphidphi",
+            "bphidz", "bzdr", "bzdphi", "bzdz",
+        ]
+
+        print("Marker quantities:")
+        print(textwrap.fill(", ".join(marker_quantities), width=60))
+
+        print("\nMagnetic field quantities:")
+        print(textwrap.fill(", ".join(field_quantities), width=60))
+
     def getorbit(
         self, *qnt: str,
         mode: Optional[str]=None,
@@ -185,6 +205,324 @@ class Run(OutputVariant):
     def getdist(self, idx, dimensions):
         return self._diagnostics[f"hist_{idx}"].extract(dimensions)
 
+    def plotstate_scatter(
+        self,
+        x: str,
+        y: str,
+        z: Optional[str] = None,
+        c: Optional[str] = None,
+        filter: Optional[list[str | int]] = None,
+        cmap: Optional[str] = None,
+        axes=None,
+        cax=None,
+        ) -> None:
+        """Plot marker initial/final states and their differences.
+
+        Quantities can be specified as:
+            "ini <quantity>"
+            "end <quantity>"
+            "diff <quantity>"
+            "reldiff <quantity>"
+
+        Prefix with "log" to use logarithmic scaling.
+        """
+
+        def parsearg(arg):
+            parts = arg.lower().split()
+
+            scale = "log" if "log" in parts else "linear"
+            parts = [p for p in parts if p != "log"]
+
+            operations = {"ini", "end", "diff", "reldiff"}
+
+            found = [p for p in parts if p in operations]
+            quantities = [p for p in parts if p not in operations]
+
+            if len(found) > 1 or len(quantities) != 1:
+                raise ValueError(f"Invalid quantity specification: {arg}")
+
+            operation = found[0] if found else "end"
+            qnt = quantities[0]
+
+            if operation == "ini":
+                val = self.getstate(qnt, state="ini", filter=filter)
+                label = f"Initial {qnt}"
+
+            elif operation == "end":
+                val = self.getstate(qnt, state="end", filter=filter)
+                label = f"Final {qnt}"
+
+            elif operation in ("diff", "reldiff"):
+                val0 = self.getstate(qnt, state="ini", filter=filter)
+                val1 = self.getstate(qnt, state="end", filter=filter)
+
+                if operation == "diff":
+                    val = val1 - val0
+                    label = rf"$\Delta$ {qnt}"
+                else:
+                    val = val1 / val0 - 1
+                    label = rf"$\Delta x/x_0$ {qnt}"
+
+            else:
+                raise ValueError(f"Unknown operation: {operation}")
+
+            if not hasattr(val, "units"):
+                val = unyt.unyt_array(val, "dimensionless")
+
+            if scale == "log" and np.any(val <= 0):
+                scale = "symlog"
+
+            label += f" [{val.units}]"
+
+            return val, label, scale
+
+        xc, xlabel, xscale = parsearg(x)
+        yc, ylabel, yscale = parsearg(y)
+
+        zc = None
+        zlabel = None
+        zscale = "linear"
+
+        if z is not None:
+            zc, zlabel, zscale = parsearg(z)
+
+        cc = None
+        clabel = None
+        cscale = "linear"
+
+        if c is not None:
+            if len(c.split()) == 1:
+                cc = c
+            else:
+                cc, clabel, cscale = parsearg(c)
+
+        if z is None:
+            a5plt.scatter2d(
+                xc, yc,
+                c=cc,
+                xscale=xscale,
+                yscale=yscale,
+                cscale=cscale,
+                xlabel=xlabel,
+                ylabel=ylabel,
+                clabel=clabel,
+                cmap=cmap,
+                axes=axes,
+                cax=cax,
+            )
+        else:
+            a5plt.scatter3d(
+                xc, yc, zc,
+                c=cc,
+                xscale=xscale,
+                yscale=yscale,
+                zscale=zscale,
+                cscale=cscale,
+                xlabel=xlabel,
+                ylabel=ylabel,
+                zlabel=zlabel,
+                clabel=clabel,
+                cmap=cmap,
+                axes=axes,
+                cax=cax,
+            )
+
+    def plotstate_histogram(
+        self,
+        x: str,
+        y: Optional[str] = None,
+        xbins=10,
+        ybins=10,
+        filter: Optional[list[str | int]] = None,
+        weight: bool = False,
+        logscale: bool = False,
+        cmap: Optional[str] = None,
+        axesequal: bool = False,
+        axes=None,
+        cax=None,
+        ) -> None:
+        """Plot a 1D or 2D histogram of marker state quantities.
+
+        Quantity formats:
+            "qnt"          -> endstate (default)
+            "ini qnt"      -> initial state
+            "end qnt"      -> final state
+            "diff qnt"     -> final - initial
+            "reldiff qnt"  -> final / initial - 1
+            "log ..."      -> logarithmic coordinate scale
+
+        Parameters
+        ----------
+        filter : list[str | int], optional
+            Filter markers by end condition or marker IDs.
+        weight : bool
+            Weight histogram bins by marker weights.
+        logscale : bool
+            Use logarithmic scaling for histogram counts.
+        """
+
+        def parsearg(arg, marker_filter):
+            parts = arg.lower().split()
+
+            scale = "log" if "log" in parts else "linear"
+            parts = [p for p in parts if p != "log"]
+
+            operations = {"ini", "end", "diff", "reldiff"}
+
+            found = [p for p in parts if p in operations]
+            quantities = [p for p in parts if p not in operations]
+
+            if len(found) > 1 or len(quantities) != 1:
+                raise ValueError(f"Invalid quantity specification: {arg}")
+
+            operation = found[0] if found else "end"
+            qnt = quantities[0]
+
+            if operation == "ini":
+                val = self.getstate(qnt, state="ini", filter=marker_filter)
+                label = f"Initial {qnt}"
+
+            elif operation == "end":
+                val = self.getstate(qnt, state="end", filter=marker_filter)
+                label = f"Final {qnt}"
+
+            elif operation in ("diff", "reldiff"):
+                val0 = self.getstate(qnt, state="ini", filter=marker_filter)
+                val1 = self.getstate(qnt, state="end", filter=marker_filter)
+
+                if operation == "diff":
+                    val = val1 - val0
+                    label = rf"$\Delta$ {qnt}"
+                else:
+                    val = val1 / val0 - 1
+                    label = rf"$\Delta x/x_0$ {qnt}"
+
+            else:
+                raise ValueError(f"Unknown operation: {operation}")
+
+            if not hasattr(val, "units"):
+                val = unyt.unyt_array(val, "dimensionless")
+
+            if scale == "log":
+                val = np.abs(val)
+
+            label += f" [{val.units}]"
+
+            return val, label, scale
+
+        # --------------------------------------------------
+        # 1D histogram
+        # --------------------------------------------------
+        if y is None:
+
+            xcs = []
+            weights = []
+            legends = []
+
+            if filter is None:
+                # Separate markers by end condition
+                ecs, _ = self.getstate_markersummary()
+
+                for ec in ecs:
+                    endcond = ec[1]
+
+                    xc, xlabel, xscale = parsearg(x, [endcond])
+
+                    if len(xc) == 0:
+                        continue
+
+                    xcs.append(xc)
+
+                    if weight:
+                        w = self.getstate(
+                            "weight",
+                            state="ini",
+                            filter=[endcond],
+                        )
+                        weights.append(w)
+
+                    legends.append(
+                        f"{endcond} : {ec[0]:.2e}"
+                    )
+
+            else:
+                xc, xlabel, xscale = parsearg(x, filter)
+
+                xcs.append(xc)
+
+                if weight:
+                    weights.append(
+                        self.getstate(
+                            "weight",
+                            state="ini",
+                            filter=filter,
+                        )
+                    )
+
+            if not xcs or all(len(v) == 0 for v in xcs):
+                return
+
+            # Put the largest groups at the bottom
+            idx = np.argsort([len(v) for v in xcs])[::-1]
+
+            xcs = [xcs[i] for i in idx]
+
+            if weight:
+                weights = [weights[i] for i in idx]
+            else:
+                weights = None
+
+            if legends:
+                legends = [legends[i] for i in idx]
+            else:
+                legends = None
+
+            a5plt.hist1d(
+                x=xcs,
+                xbins=xbins,
+                weights=weights,
+                xscale=xscale,
+                yscale="log" if logscale else "linear",
+                xlabel=xlabel,
+                ylabel="Particles" if weight else "Markers",
+                axes=axes,
+                legend=legends,
+            )
+
+        # --------------------------------------------------
+        # 2D histogram
+        # --------------------------------------------------
+        else:
+
+            xc, xlabel, xscale = parsearg(x, filter)
+            yc, ylabel, yscale = parsearg(y, filter)
+
+            weights = None
+
+            if weight:
+                weights = self.getstate(
+                    "weight",
+                    state="ini",
+                    filter=filter,
+                )
+
+            a5plt.hist2d(
+                xc,
+                yc,
+                xbins=xbins,
+                ybins=ybins,
+                weights=weights,
+                xscale=xscale,
+                yscale=yscale,
+                cscale="log" if logscale else "linear",
+                xlabel=xlabel,
+                ylabel=ylabel,
+                clabel="Particles" if weight else "Markers",
+                cmap=cmap,
+                equal=axesequal,
+                axes=axes,
+                cax=cax,
+            )
     def plotorbit_trajectory(
             self,
             x: str,
@@ -322,13 +660,13 @@ class Run(OutputVariant):
         yc, ylog, ymin, ymax = parsevals(yc, ylog, ylabel, y)
         xlabel = xlabel + " [" + str(xc[0].units) + "]"
         ylabel = ylabel + " [" + str(yc[0].units) + "]"
-        bbox = [xmin, xmax, ymin, ymax]
+        bbox = [xmin, ymin, xmax, ymax]
         if z is not None:
             zc, zlog, zmin, zmax = parsevals(zc, zlog, zlabel, z)
             zlabel += " [" + str(zc[0].units) + "]"
-            bbox = [xmin, xmax, ymin, ymax, zmin, zmax]
+            bbox = [xmin, ymin, zmin, xmax, ymax, zmax]
         if c is not None:
-            cc, clog, bbox[-2], bbox[-1] = parsevals(cc, clog, clabel, c)
+            cc, clog, cmin, cmax = parsevals(cc, clog, clabel, c)
             clabel += " [" + str(cc[0].units) + "]"
 
         if z is None:

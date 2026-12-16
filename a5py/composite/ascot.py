@@ -73,15 +73,22 @@ class Ascot():
             required.update({"boozer", "mhd"})
 
         inputs = {}
+        missing_inputs = set()
+
         for req in required:
             if req in priority_inputs:
                 inputs[req] = priority_inputs[req]
             else:
-                inputs[req] = data[req].active
+                try:
+                    inputs[req] = data[req].active
+                except AscotDataException:
+                    missing_inputs.add(req)
 
-        missing_inputs = {req for req in required if not req in inputs.keys()}
         if missing_inputs:
-            raise ValueError(f"Missing inputs: {missing_inputs}")
+            raise AscotDataException(
+                f"Missing or inactive inputs: {', '.join(sorted(missing_inputs))}"
+            )
+
 
         return inputs
 

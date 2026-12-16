@@ -235,7 +235,7 @@ class ParticleMarker(InputVariant):
 
         marker_quantities = [
             "r", "z", "phi", "time", "charge", "weight", "pr", "pphi",
-            "pz", "mass"
+            "pz", "mass", "ids"
         ]
         field_quantities = [
             "psidr", "psidphi", "psidz", "br", "bphi", "bz", "psi", "brdr",

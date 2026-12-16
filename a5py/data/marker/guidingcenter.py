@@ -239,7 +239,7 @@ class GuidingcenterMarker(InputVariant):
 
         marker_quantities = [
             "r", "z", "phi", "time", "charge", "weight", "ekin", "pitch",
-            "gyroangle", "mass"
+            "gyroangle", "mass", "ids"
         ]
         field_quantities = [
             "psidr", "psidphi", "psidz", "br", "bphi", "bz", "psi", "brdr",
