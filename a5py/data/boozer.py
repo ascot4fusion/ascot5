@@ -14,24 +14,6 @@ from a5py.libascot import LIBASCOT, DataStruct, Spline2D, init_fun
 from a5py.exceptions import AscotMeltdownError
 from a5py.data.access import InputVariant, Leaf, TreeMixin
 
-_NPADDING = 4
-"""How many indices are used to "pad" the Boozer poloidal angle data to extend
-it beoynd [0,2pi].
-
-The Boozer poloidal angle is interpolated with splines. Since it is a periodic
-quantity, it would make sense to use the periodic boundary condition (in the
-axis corresponding to the geometrical poloidal angle) BUT that boundary quantity
-is for continuous quantities (whereas the Boozer poloidal angle is cyclic).
-
-Therefore we must use the natural boundary condition. Since this would make the
-splines inaccurate near the boundary, we instead add some extra values to both
-ends (where we never actually interpolate as they are outside the range [0,2pi])
-so that the interpolation happens far enough that the boundary condition doesn't
-have an effect. This value is the number of points that we add on both ends.
-
-Seeing how long this explanation is, there should be a better way to do this.
-"""
-
 
 # pylint: disable=too-few-public-methods
 class Struct(DataStruct):
@@ -50,7 +32,6 @@ init_fun(
     "Boozer_init",
     ctypes.POINTER(Struct),
     *(4 * [ctypes.c_size_t]),
-    ctypes.c_int32,
     *(5 * [ndpointer(ctypes.c_double)]),
 )
 
@@ -95,8 +76,7 @@ class Boozer(InputVariant):
         """Boozer poloidal coordinates tabulated as a function of psi and
         the geometric poloidal angle."""
         if self._cdata is not None:
-            data = self._cdata.readonly_interp("theta", "rad")
-            return data[:, _NPADDING:-_NPADDING]
+            return self._cdata.readonly_interp("theta", "rad")
         assert self._file is not None
         return self._file.read("boozerpoloidal")
 
@@ -109,27 +89,15 @@ class Boozer(InputVariant):
     ) -> None:
         self._cdata = Struct()
 
-        # Extending boozerpoloidal data, see _PADDING for why we do it
-        nthetag = boozerpoloidal.shape[1]
-        data = np.copy(boozerpoloidal).T
-        boozerpoloidal = np.concatenate(
-            (data, data[-1, :] + data[1 : _NPADDING + 1, :])
-        )
-        boozerpoloidal = np.concatenate(
-            (data[int(nthetag - _NPADDING - 1) : -1, :] - data[-1, :], boozerpoloidal)
-        )
-        boozerpoloidal = boozerpoloidal.T
-
         if LIBASCOT.Boozer_init(
             ctypes.byref(self._cdata),
             psigrid.size,
             boozertoroidal.shape[1],
             boozerpoloidal.shape[1],
             separatrix.shape[0],
-            _NPADDING,
             psigrid[[0, -1]],
-            boozertoroidal,
-            boozerpoloidal,
+            np.ascontiguousarray(boozertoroidal),
+            np.ascontiguousarray(boozerpoloidal),
             separatrix[:, 0],
             separatrix[:, 1],
         ):
@@ -198,15 +166,17 @@ class CreateBoozerMixin(TreeMixin):
             The uniform grid in psi in which the Boozer poloidal and toroidal
             coordinates are tabulated.
         boozerpoloidal : array_like (npsi, nthetag)
-            Boozer poloidal coordinates tabulated as a function of psi and
-            the geometric poloidal angle.
-        boozertoroidal : array_like (npsi, nthetab)
-            Boozer toroidal coordinates tabulated as a function of psi and
-            the poloidal Boozer angle.
+            Data required to compute the boozer poloidal coordinates tabulated
+            as a function of psi and the geometric poloidal angle.
 
-            To be specific, this is the difference between the Boozer toroidal
-            angle and the geometric toroidal angle, which depends only on
-            psi and the Boozer poloidal angle.
+            Boozer poloidal angle is the geometrical poloidal angle plus this
+            value.
+        boozertoroidal : array_like (npsi, nthetab)
+            Data required to compute the boozer toroidal coordinates tabulated
+            as a function of psi and the poloidal Boozer angle.
+
+            Boozer toroidal angle is the geometrical toroidal angle plus this
+            value.
         separatrix : array_like (n,2)
             Separatrix :math:`(R,z)` coordinates where the first and last points
             coincide.
@@ -277,7 +247,6 @@ class CreateBoozerMixin(TreeMixin):
             boozertoroidal = v.validate(
                 "boozertoroidal", boozertoroidal, (npsi, -1), "rad"
             )
-
         utils.validate_abscissa(psigrid, "psigrid")
 
         leaf = Boozer(note=note)

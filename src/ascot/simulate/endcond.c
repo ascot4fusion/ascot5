@@ -90,18 +90,15 @@ void endcond_check_go(
              * during this time-step. Store the wall element ID if it did. */
             if (active_wall)
             {
-                real w_coll = 0;
+                real rpz[3];
                 int tile = Wall_eval_intersection(
-                    &w_coll, p_i->r[i], p_i->phi[i], p_i->z[i], p_f->r[i],
+                    rpz, p_i->r[i], p_i->phi[i], p_i->z[i], p_f->r[i],
                     p_f->phi[i], p_f->z[i], &sim->wall);
                 if (tile > 0)
                 {
-                    real w = w_coll;
-                    p_f->time[i] =
-                        p_i->time[i] + w * (p_f->time[i] - p_i->time[i]);
-                    p_f->r[i] = p_i->r[i] + w * (p_f->r[i] - p_i->r[i]);
-                    p_f->phi[i] = p_i->phi[i] + w * (p_f->phi[i] - p_i->phi[i]);
-                    p_f->z[i] = p_i->z[i] + w * (p_f->z[i] - p_i->z[i]);
+                    p_f->r[i] = rpz[0];
+                    p_f->phi[i] = rpz[1];
+                    p_f->z[i] = rpz[2];
 
                     p_f->walltile[i] = tile;
                     p_f->endcond[i] |= ENDCOND_WALL;
@@ -317,12 +314,15 @@ void endcond_check_gc(
              * during this time-step. Store the wall element ID if it did. */
             if (active_wall)
             {
-                real w_coll = 0;
+                real rpz[3];
                 int tile = Wall_eval_intersection(
-                    &w_coll, p_i->r[i], p_i->phi[i], p_i->z[i], p_f->r[i],
+                    rpz, p_i->r[i], p_i->phi[i], p_i->z[i], p_f->r[i],
                     p_f->phi[i], p_f->z[i], &sim->wall);
                 if (tile > 0)
                 {
+                    p_f->r[i] = rpz[0];
+                    p_f->phi[i] = rpz[1];
+                    p_f->z[i] = rpz[2];
                     p_f->walltile[i] = tile;
                     p_f->endcond[i] |= ENDCOND_WALL;
                     p_f->running[i] = 0;
@@ -506,12 +506,15 @@ void endcond_check_fl(
              * during this time-step. Store the wall element ID if it did. */
             if (active_wall)
             {
-                real w_coll = 0;
+                real rpz[3];
                 int tile = Wall_eval_intersection(
-                    &w_coll, p_i->r[i], p_i->phi[i], p_i->z[i], p_f->r[i],
+                    rpz, p_i->r[i], p_i->phi[i], p_i->z[i], p_f->r[i],
                     p_f->phi[i], p_f->z[i], &sim->wall);
                 if (tile > 0)
                 {
+                    p_f->r[i] = rpz[0];
+                    p_f->phi[i] = rpz[1];
+                    p_f->z[i] = rpz[2];
                     p_f->walltile[i] = tile;
                     p_f->endcond[i] |= ENDCOND_WALL;
                     p_f->running[i] = 0;

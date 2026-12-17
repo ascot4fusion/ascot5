@@ -232,8 +232,8 @@ def test_fusion_source_sample_beam():
     )
     import matplotlib.pyplot as plt
 
-    plt.hist(mrk.p_z[:nsample], np.linspace(-1,1,10)*1e-21)
-    plt.show()
+    #plt.hist(mrk.p_z[:nsample], np.linspace(-1,1,10)*1e-21)
+    #plt.show()
     LIBASCOT.MarkerGyroOrbit_deallocate(ct.byref(mrk))
 
 
@@ -270,6 +270,6 @@ def test_fusion_source_sample_thermal():
     )
     import matplotlib.pyplot as plt
 
-    plt.hist(mrk.p_r[:nsample], 20)
-    plt.show()
+    #plt.hist(mrk.p_r[:nsample], 20)
+    #plt.show()
     LIBASCOT.MarkerGyroOrbit_deallocate(ct.byref(mrk))

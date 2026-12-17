@@ -112,12 +112,17 @@ class ImportAtomicData(InputTemplate):
         target : tuple[str, int]
             Target species and charge state.
         frame : {"beam", "target"}
-            Frame in which the cross section is given.
+            Particle whose kinetic energy is tabulated, with the other particle
+            at rest. For example, "target" denotes target kinetic energy with
+            the beam particle at rest.
         egrid : :class:`unyt.unyt_array`, *optional*
             Energy grid for beam ions to interpolate to.
         Tgrid : :class:`unyt.unyt_array`, *optional*
             Temperature grid for target ions to interpolate to.
         """
+        if frame not in ("beam", "target"):
+            raise ValueError("frame must be 'beam' or 'target'")
+
         try:
             ekin, sigma, _, _ = np.loadtxt(filename, skiprows=0, unpack=True)
         except ValueError:
@@ -137,22 +142,27 @@ class ImportAtomicData(InputTemplate):
             ekin = ekin * (beam_species.mass / target_species.mass)
 
         if egrid is None:
-            egrid = np.logspace(np.log10(ekin[0]), np.log10(ekin[-1]), 20) * unyt.eV
+            egrid = np.logspace(np.log10(ekin[0]), np.log10(ekin[-1]), ekin.size) * unyt.eV
+        egrid_beam = egrid
+
         if Tgrid is None:
             Tgrid = np.logspace(np.log10(1e2), np.log10(5e4), 20) * unyt.eV
 
-        sigmav = np.zeros((egrid.size, Tgrid.size)) * unyt.m**3 / unyt.s
+        sigmav = np.zeros((Tgrid.size, egrid.size)) * unyt.m**3 / unyt.s
+        ekin_centerofmass = ekin * target_species.mass / (
+            beam_species.mass + target_species.mass
+        )
         for i, T in enumerate(Tgrid):
-            for j, E in enumerate(egrid):
+            for j, E in enumerate(egrid_beam):
                 rate = calculate_maxwellian_average(
                     E.to("J").v,
                     T.to("J").v,
                     beam_species.mass.to("kg").v,
                     target_species.mass.to("kg").v,
-                    ekin.to("J").v,
+                    ekin_centerofmass.to("J").v,
                     sigma.to("m**2").v,
                 )
-                sigmav[j, i] = rate
+                sigmav[i, j] = rate
         self.II.append(
             IIdata(
                 beam_species=beam_species,
@@ -160,7 +170,7 @@ class ImportAtomicData(InputTemplate):
                 target_species=target_species,
                 target_charge=target_charge,
                 temperature=Tgrid,
-                energy=egrid,
+                energy=egrid_beam,
                 sigmav=sigmav,
             )
         )
@@ -203,11 +213,12 @@ class ImportAtomicData(InputTemplate):
         target_species = Species.from_string(target_species)
 
         if egrid is None:
-            egrid = np.logspace(np.log10(ekin[0]), np.log10(ekin[-1]), 20) * unyt.eV
+            egrid = np.logspace(np.log10(ekin[0]), np.log10(ekin[-1]), 25) * unyt.eV
         if Tgrid is None:
             Tgrid = np.logspace(np.log10(1e2), np.log10(5e4), 20) * unyt.eV
 
-        sigmav = np.zeros((egrid.size, Tgrid.size)) * unyt.m**3 / unyt.s
+        sigmav = np.zeros((Tgrid.size, egrid.size)) * unyt.m**3 / unyt.s
+        ekin_centerofmass = ekin * beam_species.mass.to("kg").v / (beam_species.mass.to("kg").v + target_species.mass.to("kg").v)
         for i, T in enumerate(Tgrid):
             for j, E in enumerate(egrid):
                 rate = calculate_maxwellian_average(
@@ -215,10 +226,10 @@ class ImportAtomicData(InputTemplate):
                     T.to("J").v,
                     beam_species.mass.to("kg").v,
                     target_species.mass.to("kg").v,
-                    ekin.to("J").v,
+                    ekin_centerofmass.to("J").v,
                     sigma.to("m**2").v,
                 )
-                sigmav[j, i] = rate
+                sigmav[i, j] = rate
 
         self.CX.append(
             CXdata(
@@ -304,6 +315,7 @@ class ImportAtomicData(InputTemplate):
         sigmav = (
             interp((X, Y))[:, None, :] * scaling[None, :, None] * unyt.cm**3 / unyt.s
         )
+        sigmav = np.transpose(sigmav, (1, 2, 0))
 
         self.BMS.append(
             BMSdata(
@@ -450,51 +462,52 @@ def calculate_maxwellian_average(
     sigma: np.ndarray,
 ) -> float:
     """
+    Calculate the Maxwellian-averaged reaction rate coefficient
+    for a monoenergetic beam incident on a Maxwellian target.
+
     Parameters
     ----------
     E : float
-        beam energy [J]
+        Beam kinetic energy in the laboratory frame [J].
     T : float
-        Temperature of the Maxwellian species [J].
+        Temperature of the Maxwellian target [J].
     m_beam : float
         Mass of the beam particle [kg].
     m_target : float
-        Mass of the Maxwellian particle [kg].
+        Mass of the Maxwellian target particle [kg].
     energy : np.ndarray
-        Collision energy in the target frame [J].
+        Centre-of-mass collision energy [J].
     sigma : np.ndarray
-        Cross section with respect to collision energy [m^2].
+        Cross section as a function of centre-of-mass collision
+        energy [m^2].
 
     Returns
     -------
     sigmav : float
-        Rate coefficient [m^3/s].
+        Maxwellian-averaged reaction rate coefficient [m^3/s].
     """
 
     mu = m_beam * m_target / (m_beam + m_target)
+
     v_beam = np.sqrt(2 * E / m_beam)
     v_th = np.sqrt(2 * T / m_target)
+    drift = v_beam / v_th
+    log_sigma = np.log(sigma)
 
-    def integrand(u):
-        E_beam = (0.5 * mu * u**2) * m_beam / mu
-        S = np.interp(E_beam, energy, np.log(sigma), right=np.nan)
+    def integrand(x):
+        y = x + drift
+        E_cm = 0.5 * mu * (v_th * y)**2
+        S = np.interp(E_cm, energy, log_sigma, right=np.nan)
         S = 0.0 if np.isnan(S) else np.exp(S)
-        A = (
-            S
-            * u**2
-            * (
-                np.exp(-(((u - v_beam) / v_th) ** 2))
-                - np.exp(-(((u + v_beam) / v_th) ** 2))
-            )
-            * np.sqrt(1 / np.pi)
-            / (v_th * v_beam)
-        )
-        return A
+        if drift == 0:
+            return S * v_th * 4 * y**3 * np.exp(-y**2) / np.sqrt(np.pi)
+        difference = np.exp(-x**2) * -np.expm1(-4 * y * drift)
+        return S * v_th * y**2 * difference / (np.sqrt(np.pi) * drift)
 
     return quad(
         integrand,
-        0,
-        200 * v_th,
+        max(-drift, -200),
+        200,
         epsabs=0,
         epsrel=1e-3,
     )[0]

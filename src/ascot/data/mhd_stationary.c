@@ -78,10 +78,8 @@ err_t MhdStationary_eval_alpha_Phi(
     int interperr = 0;
     for (size_t i = 0; i < mhd->n; i++)
     {
-        if (include_mode != MHD_INCLUDE_ALL && include_mode != i)
-        {
+        if (include_mode != MHD_INCLUDE_ALL && include_mode != i+1)
             continue;
-        }
 
         real a_da[3], phi_dphi[3];
         interperr += Spline1D_eval_f_ddf(a_da, &(mhd->alpha[i]), rho[0]);
@@ -143,6 +141,6 @@ err_t MhdStationary_eval_alpha_Phi(
     }
 
     err = ERROR_CHECK(
-        err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_MHD_STATIONARY_C);
+        err, interperr && isinside, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_MHD_STATIONARY_C);
     return err;
 }

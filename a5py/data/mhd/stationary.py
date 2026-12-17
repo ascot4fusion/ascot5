@@ -92,9 +92,10 @@ class MhdStationary(InputVariant):
             nmode = self.toroidalnumber.size
             data = self._cdata.readonly_interp("alpha", "m", idx=0)
             for i in range(1, nmode):
-                data = np.stack((data, self._cdata.readonly_interp("alpha", "m", idx=i)), axis=1)
+                data = np.stack((data, self._cdata.readonly_interp("alpha", "m", idx=i)), axis=1).T
             if nmode == 1:
-                data = np.expand_dims(data, axis=1)
+                data = np.expand_dims(data, axis=0)
+            data.flags.writeable = False
             return data
         assert self._file is not None
         return self._file.read("magneticprofile")
@@ -106,9 +107,10 @@ class MhdStationary(InputVariant):
             nmode = self.toroidalnumber.size
             data = self._cdata.readonly_interp("phi", "V", idx=0)
             for i in range(1, nmode):
-                data = np.stack((data, self._cdata.readonly_interp("phi", "V", idx=i)), axis=1)
+                data = np.stack((data, self._cdata.readonly_interp("phi", "V", idx=i)), axis=1).T
             if nmode == 1:
-                data = np.expand_dims(data, axis=1)
+                data = np.expand_dims(data, axis=0)
+            data.flags.writeable = False
             return data
         assert self._file is not None
         return self._file.read("electricprofile")
@@ -160,8 +162,8 @@ class MhdStationary(InputVariant):
             amplitude,
             frequency,
             phase,
-            magneticprofile.T.ravel(),
-            electricprofile.T.ravel(),
+            magneticprofile,
+            electricprofile,
         ):
             self._cdata = None
             raise AscotMeltdownError("Could not initialize struct.")
@@ -191,7 +193,7 @@ class MhdStationary(InputVariant):
             "frequency",
             "phase",
         ]
-        return {field: getattr(self, field) for field in fields}
+        return {field: getattr(self, field).copy() for field in fields}
 
     def stage(self) -> None:
         super().stage()
@@ -258,11 +260,11 @@ class CreateMixin(TreeMixin):
             This is a scalar value that scales both :math:`\alpha` and
             :math:`\tilde{\Phi}`. This is equal to one by default.
         frequency : array_like (nmode,), optional
-            Mode frequency :math:`\omega` [rad/s].
+            Mode frequency :math:`\omega`.
 
             By default this is set to zero.
         phase : array_like (nmode,), optional
-            Mode phase :math:`\varphi` [rad].
+            Mode phase :math:`\varphi`.
 
             By default this is set to zero.
         note : str, optional
@@ -338,14 +340,14 @@ class CreateMixin(TreeMixin):
 
         nrho, nmode = rhogrid.size, toroidalnumber.size
         with utils.validate_variables() as v:
-            phase = v.validate("phase", phase, (nmode,), "rad")
-            amplitude = v.validate("amplitude", amplitude, (nmode,), "1")
-            frequency = v.validate("frequency", frequency, (nmode,), "rad/s")
+            phase = v.validate("phase", phase, (nmode,), "rad", default=np.zeros(nmode))
+            amplitude = v.validate("amplitude", amplitude, (nmode,), "1", default=np.ones(nmode))
+            frequency = v.validate("frequency", frequency, (nmode,), "rad/s", default=np.zeros(nmode))
             magneticprofile = v.validate(
-                "magneticprofile", magneticprofile, (nrho, nmode), "m"
+                "magneticprofile", magneticprofile, (nmode, nrho), "m"
             )
             electricprofile = v.validate(
-                "electricprofile", electricprofile, (nrho, nmode), "V"
+                "electricprofile", electricprofile, (nmode, nrho), "V"
             )
 
         utils.validate_abscissa(rhogrid, "rhogrid")

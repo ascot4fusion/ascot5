@@ -19,10 +19,10 @@ class Struct(DataStruct):
     """Python wrapper for the struct in wall_2d.h."""
 
     _fields_ = [
-        ("n", ctypes.c_int32),
-        ("wall_r", ctypes.POINTER(ctypes.c_double)),
-        ("wall_z", ctypes.POINTER(ctypes.c_double)),
-        ("flag", ctypes.POINTER(ctypes.c_int32)),
+        ("n", ctypes.c_size_t),
+        ("r", ctypes.POINTER(ctypes.c_double)),
+        ("z", ctypes.POINTER(ctypes.c_double)),
+        ("flag", ctypes.POINTER(ctypes.c_int)),
         ]
 
 
@@ -46,7 +46,7 @@ class WallContour2D(WallVariant):
     @property
     def n(self) -> int:
         if self._cdata is not None:
-            return self._cdata.readonly_carray("n", ())
+            return self._cdata.readonly_carray("n", ()) - 1
         assert self._file is not None
         return self._file.read("r").size
 
@@ -54,7 +54,7 @@ class WallContour2D(WallVariant):
     def r(self) -> unyt.unyt_array:
         r""":math:`R` coordinates of the wall vertices."""
         if self._cdata is not None:
-            return self._cdata.readonly_carray("wall_r", (self.n,), "m")
+            return self._cdata.readonly_carray("r", (self.n+1,), "m")
         assert self._file is not None
         return self._file.read("r")
 
@@ -62,7 +62,7 @@ class WallContour2D(WallVariant):
     def z(self) -> unyt.unyt_array:
         r""":math:`z` coordinates of the wall vertices."""
         if self._cdata is not None:
-            return self._cdata.readonly_carray("wall_z", (self.n,), "m")
+            return self._cdata.readonly_carray("z", (self.n+1,), "m")
         assert self._file is not None
         return self._file.read("z")
 
@@ -90,7 +90,7 @@ class WallContour2D(WallVariant):
 
     def export(self) -> dict[str, unyt.unyt_array | np.ndarray]:
         fields = ["r", "z", "flag", "labels",]
-        return {field: getattr(self, field) for field in fields}
+        return {field: getattr(self, field).copy() for field in fields}
 
     def stage(self) -> None:
         super().stage()
@@ -191,9 +191,9 @@ class CreateMixin(TreeMixin):
         if nr != nz:
             raise ValueError("'r' and 'z' must have same size.")
         n = nr
-        if n < 3:
+        if n < 2:
             raise ValueError(
-                "'r' and 'z' must be arrays with at least three elements."
+                "'r' and 'z' must be arrays with at least two elements."
                 )
         # check that the elements are not on same line
 
@@ -201,7 +201,7 @@ class CreateMixin(TreeMixin):
             r = v.validate("r", r, (n,), "m")
             z = v.validate("z", z, (n,), "m")
             flag = v.validate(
-                "flag", flag, (n,), dtype="i4", default=np.full(n, 0),
+                "flag", flag, (n-1,), dtype="i4", default=np.full(n-1, 0),
                 )
 
         labels = WallVariant.validate_labels(labels, flag)

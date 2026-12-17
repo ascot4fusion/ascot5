@@ -426,10 +426,10 @@ init_fun(
     ctypes.c_int,
     ctypes.c_int,
     ctypes.c_int,
-    ctypes.POINTER(ctypes.c_double),
-    ctypes.POINTER(ctypes.c_double),
-    ctypes.POINTER(ctypes.c_double),
-    ctypes.POINTER(ctypes.c_double),
+    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double),
 )
 
 init_fun(
@@ -439,9 +439,9 @@ init_fun(
     ctypes.c_size_t,
     ctypes.c_int,
     ctypes.c_int,
-    ctypes.POINTER(ctypes.c_double),
-    ctypes.POINTER(ctypes.c_double),
-    ctypes.POINTER(ctypes.c_double),
+    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double),
 )
 
 init_fun(
@@ -449,8 +449,8 @@ init_fun(
     ctypes.POINTER(Linear1D),
     ctypes.c_size_t,
     ctypes.c_int,
-    ctypes.POINTER(ctypes.c_double),
-    ctypes.POINTER(ctypes.c_double),
+    ndpointer(ctypes.c_double),
+    ndpointer(ctypes.c_double),
 )
 
 LIBASCOT.ascot_setup_signal_handlers()

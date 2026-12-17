@@ -12,13 +12,13 @@ class WallVariant(InputVariant):
     _labels: dict[str, int] | None
     """Human readable labels for the flag values.
 
-    These are not needed and, hence, not stored in libascot.so. Therefore we
-    store them here when this instance is staged.
+    These are not needed in a simulation and, hence, not stored in libascot.so.
+    Therefore we store them here when this instance is staged.
     """
 
     @property
     def n(self) -> int:
-        """Number of wall vertices."""
+        """Number of wall elements."""
         raise NotImplementedError
 
     @property
@@ -68,7 +68,7 @@ class WallVariant(InputVariant):
                 raise ValueError("Flags in 'labels' must be integers.")
 
         assert isinstance(flag, np.ndarray)
-        unlabeled = [f for f in flag if f not in labels.values()]
+        unlabeled = [int(f) for f in flag if f not in labels.values()]
         if unlabeled:
             raise ValueError(
                 f"Flags `{unlabeled}` do not have a corresponding label."

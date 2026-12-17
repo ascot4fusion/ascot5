@@ -131,13 +131,16 @@ int ascot_solve_distribution(Simulation *sim, size_t nmrk, State mrk[nmrk])
             {
                 /* Check that there was no wall between when moving from
                    gc to fo */
-                real w_coll;
+                real rpz[3];
                 size_t tile = Wall_eval_intersection(
-                    &w_coll, queue.p[i]->r, queue.p[i]->phi, queue.p[i]->z,
+                    rpz, queue.p[i]->r, queue.p[i]->phi, queue.p[i]->z,
                     queue.p[i]->rprt, queue.p[i]->phiprt, queue.p[i]->zprt,
                     &sim->wall);
                 if (tile > 0)
                 {
+                    queue.p[i]->r = rpz[0];
+                    queue.p[i]->phi = rpz[1];
+                    queue.p[i]->z = rpz[2];
                     queue.p[i]->walltile = tile;
                     queue.p[i]->endcond |= ENDCOND_WALL;
                 }

@@ -10,6 +10,7 @@
 #include "utils/ratecoefficients.h"
 #include <math.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 void Atomic_offload(Atomic *atomic) { SUPPRESS_UNUSED_WARNING(atomic); }
 

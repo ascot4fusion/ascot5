@@ -35,9 +35,8 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(wall)
  * of the wall element (indexing starts from one). If the marker hits multiple
  * wall elements, only the one that is closest to the start point is returned.
  *
- * @param w_coll Parameter indicating the point of intersection.
- *        This parameter is defined by P = P1 + w_coll * (P2-P1). The value is
- *        one if no intersection occurred.
+ * @param rpz Array containing the R, phi, and z coordinates of the intersection
+ *        point.
  * @param r1 Start point R coordinate [m].
  * @param phi1 Start point phi coordinate [rad].
  * @param z1 Start point z coordinate [m].
@@ -46,10 +45,11 @@ GPU_DECLARE_TARGET_SIMD_UNIFORM(wall)
  * @param z2 End point z coordinate [m].
  * @param wall The wall data.
  *
- * @return Wall element index on intersection, zero otherwise.
+ * @return Wall element index (1-based), or 0 if no intersection. If there is no
+ *         intersection, rpz is set to (1 m, 0 rad, 0 m).
  */
 size_t Wall_eval_intersection(
-    real w_coll[1], real r1, real phi1, real z1, real r2, real phi2, real z2,
+    real rpz[3], real r1, real phi1, real z1, real r2, real phi2, real z2,
     Wall *wall);
 DECLARE_TARGET_END
 

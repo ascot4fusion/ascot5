@@ -22,19 +22,15 @@ class Struct(DataStruct):
     _fields_ = [
         ("n", ctypes.c_size_t),
         ("depth", ctypes.c_size_t),
-        ("ngrid", ctypes.c_size_t),
         ("n_tree_array", ctypes.c_size_t),
         ("flag", ctypes.POINTER(ctypes.c_int32)),
-        ("xmin", ctypes.c_double),
-        ("xmax", ctypes.c_double),
-        ("xgrid", ctypes.c_double),
-        ("ymin", ctypes.c_double),
-        ("ymax", ctypes.c_double),
-        ("ygrid", ctypes.c_double),
-        ("zmin", ctypes.c_double),
-        ("zmax", ctypes.c_double),
-        ("zgrid", ctypes.c_double),
-        ("vertices", ctypes.POINTER(ctypes.c_double)),
+        ("xmin", ctypes.c_float),
+        ("xmax", ctypes.c_float),
+        ("ymin", ctypes.c_float),
+        ("ymax", ctypes.c_float),
+        ("zmin", ctypes.c_float),
+        ("zmax", ctypes.c_float),
+        ("vertices", ctypes.POINTER(ctypes.c_float)),
         ("tree_array", ctypes.POINTER(ctypes.c_size_t)),
         ]
 
@@ -42,13 +38,14 @@ class Struct(DataStruct):
 init_fun(
     "WallTriangular3D_init",
     ctypes.POINTER(Struct),
-    ctypes.c_int32,
-    ndpointer(ctypes.c_double),
-    ndpointer(ctypes.c_int32),
-    restype=ctypes.c_int32,
+    ctypes.c_size_t,
+    ctypes.c_int,
+    ndpointer(ctypes.c_float),
+    ndpointer(ctypes.c_int),
+    restype=ctypes.c_int,
     )
 
-init_fun("WallTriangular3D_free")
+init_fun("WallTriangular3D_free", ctypes.POINTER(Struct))
 
 
 @Leaf.register
@@ -58,7 +55,7 @@ class WallTriangular3D(WallVariant):
     @property
     def n(self) -> int:
         if self._cdata is not None:
-            return self._cdata.readonly_carray("n", ()) // 9
+            return self._cdata.readonly_carray("n", ())
         assert self._file is not None
         return self._file.read("vertices").size // 9
 
@@ -66,33 +63,42 @@ class WallTriangular3D(WallVariant):
     def vertices(self) -> unyt.unyt_array:
         r""":math:`(x, y, z)` coordinates of the wall vertices."""
         if self._cdata is not None:
-            return self._cdata.readonly_carray("vertices", (9*self.n,), "m")
+            return self._cdata.readonly_carray("vertices", (self.n, 3, 3), "m")
         assert self._file is not None
         return self._file.read("vertices")
+
+    @property
+    def octree_depth(self) -> int:
+        if self._cdata is not None:
+            return self._cdata.readonly_carray("depth", ())
+        assert self._file is not None
+        return self._file.read("octree_depth")
 
     # pylint: disable=too-many-arguments
     def _stage(
             self, vertices: unyt.unyt_array,
+            octree_depth: int,
             flag: np.ndarray,
             labels: dict[str, int],
             ) -> None:
         self._cdata = Struct()
         self._labels = labels
+        print(vertices.shape)
         if LIBASCOT.WallTriangular3D_init(
-            ctypes.byref(self._cdata), vertices.size, vertices.v, flag,
+            ctypes.byref(self._cdata), vertices.shape[0], octree_depth, np.ascontiguousarray(vertices), flag,
             ):
             self._cdata = None
-            self._labels = None
             raise AscotMeltdownError("Could not initialize struct.")
 
     def _save_data(self) -> None:
         assert self._file is not None
         self._file.write("vertices", self.vertices)
+        self._file.write("octree_depth", self.octree_depth)
         self._save_flags_and_labels()
 
     def export(self) -> dict[str, unyt.unyt_array | np.ndarray]:
-        fields = ["vertices", "flag", "labels",]
-        return {field: getattr(self, field) for field in fields}
+        fields = ["vertices", "octree_depth", "flag", "labels",]
+        return {field: getattr(self, field).copy() for field in fields}
 
     def stage(self) -> None:
         super().stage()
@@ -103,7 +109,6 @@ class WallTriangular3D(WallVariant):
         assert self._cdata is not None
         LIBASCOT.WallTriangular3D_free(ctypes.byref(self._cdata))
         self._cdata = None
-        self._labels = None
 
 
 # pylint: disable=too-few-public-methods
@@ -116,6 +121,7 @@ class CreateMixin(TreeMixin):
             vertices: utils.ArrayLike,
             flag: Optional[np.ndarray]=None,
             labels: Optional[dict[str,int]]=None,
+            octree_depth: Optional[int] = None,
             note: Optional[str]=None,
             activate: bool=False,
             preview: bool=False,
@@ -129,12 +135,11 @@ class CreateMixin(TreeMixin):
 
         Parameters
         ----------
-        vertices : array_like (9*n,)
-            Each triangle's vertices' :math:`(x,y,z)` coordinates.
+        vertices : array_like (n, 3, 3)
+            Vertices of each triangle in :math:`(x,y,z)` coordinates.
 
-            The format of the array is :math:`[i*9 + j*3 + k]`, where :math:`i`
-            is the index of the triangle, :math:`j` index of the vertex, and
-            :math:`k \in [1,2,3]` marks the coordinate :math:`(x,y,z)`.
+            The first index is for the triangle, the second is the vertex, and
+            the third the coordinate in :math:`(x,y,z)` order.
         flag : array_like (n,), *optional*
             Integer label for grouping wall elements.
 
@@ -147,6 +152,10 @@ class CreateMixin(TreeMixin):
             Human readable labels for the flag values.
 
             For example ``labels = {"divertor": 1, "firstwall": 2}``.
+        octree_depth : int, *optional*
+            The number of levels in the octree.
+
+            By default this value is five.
         note : str, *optional*
             A short note to document this data.
 
@@ -178,20 +187,19 @@ class CreateMixin(TreeMixin):
             raise ValueError(
                 "'vertices' must be an array with at least nine elements."
                 )
-        nvertices, ntriangles = utils.size(vertices), vertices.size // 9
-        if nvertices % 9 != 0:
-            raise ValueError(
-                "Number of elements in 'vertices' must be a multiple of 9.")
-
         with utils.validate_variables() as v:
-            vertices = v.validate("vertices", vertices, (nvertices,), "m")
+            vertices = v.validate("vertices", vertices, (-1, 3, 3), "m", dtype="f4")
+
+        ntriangles = vertices.shape[0]
+        with utils.validate_variables() as v:
             flag = v.validate(
                 "flag", flag, (ntriangles,), dtype="i4", default=np.full(ntriangles, 0),
                 )
+            octree_depth = v.validate("octree_depth", octree_depth, (), dtype="i4", default=5)
 
         labels = WallVariant.validate_labels(labels, flag)
         leaf = WallTriangular3D(note=note)
-        leaf._stage(vertices=vertices, flag=flag, labels=copy.deepcopy(labels))
+        leaf._stage(vertices=vertices, octree_depth=octree_depth, flag=flag, labels=copy.deepcopy(labels))
         if preview:
             return leaf
         self._treemanager.enter_leaf(

@@ -29,7 +29,6 @@
  * @param ntheta Number of Boozer theta grid points in ``nu`` data.
  * @param nthetag Number of geometric theta grid points in ``theta`` data.
  * @param nrz The number of elements in ``rs`` and ``zs``.
- * @param npadding Number of padding values in ``theta`` in one direction.
  * @param psilim Limits of the uniform psi grid [Wb/rad].
  * @param nu The difference between cylindrical angle phi and toroidal boozer
  *        coordinate: nu = zeta - phi [rad].
@@ -43,8 +42,8 @@
  */
 int Boozer_init(
     Boozer *boozer, size_t npsi, size_t ntheta, size_t nthetag, size_t nrz,
-    int npadding, real psilim[2], real nu[npsi * ntheta],
-    real theta[npsi * nthetag], real rs[nrz], real zs[nrz]);
+    real psilim[2], real nu[npsi * ntheta], real theta[npsi * nthetag],
+    real rs[nrz], real zs[nrz]);
 
 /**
  * Free allocated resources.

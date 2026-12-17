@@ -9,7 +9,6 @@
 #include "wall.h"
 #include <math.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -25,7 +24,7 @@
 int WallTriangular3D_init_octree(WallTriangular3D *wall);
 
 int WallTriangular3D_init(
-    WallTriangular3D *wall, size_t n, float vertices[n*9], int flag[n])
+    WallTriangular3D *wall, size_t n, int octree_depth, float vertices[n*9], int flag[n])
 {
     int err = 0;
     wall->n = n;
@@ -61,19 +60,8 @@ int WallTriangular3D_init(
     wall->zmax = zmax + 0.1;
 
     /* Depth of the octree in which the triangles are sorted */
-    wall->depth = WALL_OCTREE_DEPTH;
-    size_t ngrid = 1;
-    for (size_t i = 0; i < wall->depth - 1; i++)
-    {
-        ngrid *= 2;
-    }
-    wall->ngrid = ngrid;
+    wall->depth = octree_depth;
 
-    wall->dx = (wall->xmax - wall->xmin) / wall->ngrid;
-    wall->dy = (wall->ymax - wall->ymin) / wall->ngrid;
-    wall->dz = (wall->zmax - wall->zmin) / wall->ngrid;
-
-    wall->depth = WALL_OCTREE_DEPTH;
     err = WallTriangular3D_init_octree(wall);
     wall->flag = (int *)malloc(n * sizeof(int));
     memcpy(wall->flag, flag, wall->n * sizeof(int));
@@ -97,9 +85,13 @@ void WallTriangular3D_offload(WallTriangular3D *wall)
 }
 
 size_t WallTriangular3D_eval_intersection(
-    real w_coll[1], real r1, real phi1, real z1, real r2, real phi2, real z2,
+    real rpz[3], real r1, real phi1, real z1, real r2, real phi2, real z2,
     WallTriangular3D *wall)
 {
+    rpz[0] = 1.0;
+    rpz[1] = 0.0;
+    rpz[2] = 0.0;
+
     real rpz1[3], rpz2[3];
     rpz1[0] = r1;
     rpz1[1] = phi1;
@@ -112,41 +104,41 @@ size_t WallTriangular3D_eval_intersection(
     math_rpz2xyz(rpz1, q1);
     math_rpz2xyz(rpz2, q2);
 
+    size_t ngrid = (size_t)1 << (wall->depth - 1);
     ptrdiff_t ix1 = (int)floor(
-        (q1[0] - wall->xmin) / ((wall->xmax - wall->xmin) / (wall->ngrid)));
+        ngrid*(q1[0] - wall->xmin) / (wall->xmax - wall->xmin));
     ptrdiff_t iy1 = (int)floor(
-        (q1[1] - wall->ymin) / ((wall->ymax - wall->ymin) / (wall->ngrid)));
+        ngrid*(q1[1] - wall->ymin) / (wall->ymax - wall->ymin));
     ptrdiff_t iz1 = (int)floor(
-        (q1[2] - wall->zmin) / ((wall->zmax - wall->zmin) / (wall->ngrid)));
+        ngrid*(q1[2] - wall->zmin) / (wall->zmax - wall->zmin));
 
     ptrdiff_t ix2 = (int)floor(
-        (q2[0] - wall->xmin) / ((wall->xmax - wall->xmin) / (wall->ngrid)));
+        ngrid*(q2[0] - wall->xmin) / (wall->xmax - wall->xmin));
     ptrdiff_t iy2 = (int)floor(
-        (q2[1] - wall->ymin) / ((wall->ymax - wall->ymin) / (wall->ngrid)));
+        ngrid*(q2[1] - wall->ymin) / (wall->ymax - wall->ymin));
     ptrdiff_t iz2 = (int)floor(
-        (q2[2] - wall->zmin) / ((wall->zmax - wall->zmin) / (wall->ngrid)));
-
-    size_t hit_tri = 0;
-    real smallest_w = 1.1;
+        ngrid*(q2[2] - wall->zmin) / (wall->zmax - wall->zmin));
 
     ptrdiff_t sx = (ix2 > ix1) - (ix2 < ix1);
     ptrdiff_t sy = (iy2 > iy1) - (iy2 < iy1);
     ptrdiff_t sz = (iz2 > iz1) - (iz2 < iz1);
 
-    for (size_t i = 0; i <= (size_t)llabs(ix2 - ix1); i++) {
-        for (size_t j = 0; j <= (size_t)llabs(iy2 - iy1); j++) {
-            for (size_t k = 0; k <= (size_t)llabs(iz2 - iz1); k++) {
-                ptrdiff_t ix = ix1 + (ptrdiff_t)i * sx;
-                ptrdiff_t iy = iy1 + (ptrdiff_t)j * sy;
-                ptrdiff_t iz = iz1 + (ptrdiff_t)k * sz;
+    size_t element = 0;
+    real closest_w = 2.0;
+    for (size_t i1 = 0; i1 <= (size_t)llabs(ix2 - ix1); i1++) {
+        for (size_t i2 = 0; i2 <= (size_t)llabs(iy2 - iy1); i2++) {
+            for (size_t i3 = 0; i3 <= (size_t)llabs(iz2 - iz1); i3++) {
+                ptrdiff_t ix = ix1 + (ptrdiff_t)i1 * sx;
+                ptrdiff_t iy = iy1 + (ptrdiff_t)i2 * sy;
+                ptrdiff_t iz = iz1 + (ptrdiff_t)i3 * sz;
 
-                if (ix >= 0 && ix < (ptrdiff_t)wall->ngrid &&
-                    iy >= 0 && iy < (ptrdiff_t)wall->ngrid &&
-                    iz >= 0 && iz < (ptrdiff_t)wall->ngrid) {
+                if (ix >= 0 && ix < (ptrdiff_t)ngrid &&
+                    iy >= 0 && iy < (ptrdiff_t)ngrid &&
+                    iz >= 0 && iz < (ptrdiff_t)ngrid) {
 
                     size_t ilist = wall->tree_array
-                                       [ix * wall->ngrid * wall->ngrid +
-                                        iy * wall->ngrid + iz];
+                                       [ix * ngrid * ngrid +
+                                        iy * ngrid + iz];
 
                     for (size_t l = 0; l < wall->tree_array[ilist]; l++)
                     {
@@ -155,20 +147,31 @@ size_t WallTriangular3D_eval_intersection(
                             q1, q2, &wall->vertices[9 * itri],
                             &wall->vertices[9 * itri + 3],
                             &wall->vertices[9 * itri + 6]);
-                        int new_hit = w >= 0 && w < smallest_w;
-                        smallest_w = new_hit ? w : smallest_w;
-                        hit_tri = new_hit ? itri + 1 : hit_tri;
+                        int new_hit = w >= 0 && w < closest_w;
+                        closest_w = new_hit ? w : closest_w;
+                        element = new_hit ? itri + 1 : element;
+                        if (new_hit) {
+                            real x = q1[0] + w * (q2[0] - q1[0]);
+                            real y = q1[1] + w * (q2[1] - q1[1]);
+                            rpz[0] = hypot(x, y);
+                            rpz[1] = atan2(y, x);
+                            rpz[2] = q1[2] + w * (q2[2] - q1[2]);
+                        }
                     }
                 }
             }
         }
     }
-    *w_coll = smallest_w;
-    return hit_tri;
+    return element;
 }
 
 int WallTriangular3D_init_octree(WallTriangular3D *wall)
 {
+    size_t ngrid = (size_t)1 << (wall->depth - 1);
+
+    real dx = (wall->xmax - wall->xmin) / ngrid;
+    real dy = (wall->ymax - wall->ymin) / ngrid;
+    real dz = (wall->zmax - wall->zmin) / ngrid;
 
     /* Construct the octree and store triangles there */
     Octree *tree;
@@ -192,22 +195,22 @@ int WallTriangular3D_init_octree(WallTriangular3D *wall)
 
     /* Create lists for triangles in each grid square and fill the lists
        by querying the octree in each grid point */
-    size_t ncell = wall->ngrid * wall->ngrid * wall->ngrid;
+    size_t ncell = ngrid * ngrid * ngrid;
     ListInt **tri_list =
         (ListInt **)malloc(ncell * sizeof(ListInt *));
-    for (size_t ix = 0; ix < wall->ngrid; ix++)
+    for (size_t ix = 0; ix < ngrid; ix++)
     {
-        for (size_t iy = 0; iy < wall->ngrid; iy++)
+        for (size_t iy = 0; iy < ngrid; iy++)
         {
-            for (size_t iz = 0; iz < wall->ngrid; iz++)
+            for (size_t iz = 0; iz < ngrid; iz++)
             {
                 real p[3];
-                p[0] = wall->xmin + ix * wall->dx + 0.5 * wall->dx;
-                p[1] = wall->ymin + iy * wall->dy + 0.5 * wall->dy;
-                p[2] = wall->zmin + iz * wall->dz + 0.5 * wall->dz;
+                p[0] = wall->xmin + ix * dx + 0.5 * dx;
+                p[1] = wall->ymin + iy * dy + 0.5 * dy;
+                p[2] = wall->zmin + iz * dz + 0.5 * dz;
 
                 int cell_index =
-                    ix * wall->ngrid * wall->ngrid + iy * wall->ngrid + iz;
+                    ix * ngrid * ngrid + iy * ngrid + iz;
                 tri_list[cell_index] = Octree_get(tree, p);
             }
         }

@@ -512,3 +512,78 @@ def generic_nbi(r, phi, z, tanrad, focallen, dgrid, nbeamlet,
         n["beamletdz"][i] = dirxyz[2]
 
     return Injector(**n)
+
+
+def triangles_to_mesh(triangles):
+    """
+    Convert explicit triangle coordinates into a vertices + faces mesh.
+
+    Parameters
+    ----------
+    triangles : np.ndarray
+        Array of shape (n, 3, 3), containing triangle coordinates.
+
+    Returns
+    -------
+    vertices : np.ndarray
+        Array of shape (m, 3), containing unique vertices.
+    faces : np.ndarray
+        Array of shape (n, 3), containing vertex indices.
+    """
+    triangles = np.asarray(triangles)
+
+    if triangles.ndim != 3 or triangles.shape[1:] != (3, 3):
+        raise ValueError("triangles must have shape (n, 3, 3)")
+
+    # Flatten all vertices into a single array
+    all_vertices = triangles.reshape(-1, 3)
+
+    # Find unique vertices and the mapping from original vertices
+    # to their corresponding unique vertex indices
+    vertices, inverse = np.unique(
+        all_vertices,
+        axis=0,
+        return_inverse=True,
+    )
+
+    # Reconstruct the triangle connectivity
+    faces = inverse.reshape(-1, 3)
+
+    return vertices, faces
+
+
+def mesh_to_triangles(vertices, faces):
+    """
+    Convert a vertices + faces mesh into explicit triangle coordinates.
+
+    Parameters
+    ----------
+    vertices : np.ndarray
+        Array of shape (m, 3), containing mesh vertices.
+    faces : np.ndarray
+        Array of shape (n, 3), containing vertex indices.
+
+    Returns
+    -------
+    triangles : np.ndarray
+        Array of shape (n, 3, 3), containing triangle coordinates.
+    """
+    vertices = np.asarray(vertices)
+    faces = np.asarray(faces)
+
+    if vertices.ndim != 2 or vertices.shape[1] != 3:
+        raise ValueError("vertices must have shape (m, 3)")
+
+    if faces.ndim != 2 or faces.shape[1] != 3:
+        raise ValueError("faces must have shape (n, 3)")
+
+    if not np.issubdtype(faces.dtype, np.integer):
+        raise TypeError("faces must contain integer indices")
+
+    if faces.size > 0:
+        if faces.min() < 0 or faces.max() >= len(vertices):
+            raise ValueError("faces contain invalid vertex indices")
+
+    triangles = vertices[faces]
+
+    return triangles

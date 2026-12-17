@@ -36,7 +36,7 @@ class Struct(DataStruct):
 
         _anonymous_ = ("linear",)
         _fields_ = [
-            ("logscale", ctypes.c_int32 * 3),
+            ("logscale", ctypes.c_int * 3),
             ("linear", LinearUnion),
         ]
 
@@ -123,7 +123,7 @@ class _DataTemplate:
         if density is not None:
             self.density = density
             self.density_log = isloggrid(density, "density")
-        self.sigmav = sigmav
+        self.sigmav = np.ascontiguousarray(sigmav) * sigmav.units
 
 
 class EIdata(_DataTemplate):
@@ -308,7 +308,12 @@ class CreateAtomicMixin:
         leaf.target = []
         leaf._cdata = Struct()
 
-        leaf._cdata.BMS = (Struct.AtomicData * len(BMS))()
+        leaf._cdata.BMS_array = (Struct.AtomicData * len(BMS))()
+        leaf._cdata.BMS = leaf._cdata.BMS_array
+        leaf._cdata.BMS_ngrid = [None] * len(BMS)
+        leaf._cdata.BMS_Tgrid = [None] * len(BMS)
+        leaf._cdata.BMS_egrid = [None] * len(BMS)
+        leaf._cdata.BMS_sigmav = [None] * len(BMS)
         if not len(BMS):
             leaf._cdata.BMS = None
         for i, reaction in enumerate(BMS):
@@ -316,74 +321,80 @@ class CreateAtomicMixin:
             Tgrid = reaction.temperature.to("J").v
             egrid = reaction.energy.to("J").v
 
-            s = leaf._cdata.BMS[i]
-            s.logscale[0] = reaction.energy_log
-            s.logscale[1] = reaction.temperature_log
-            s.logscale[2] = reaction.density_log
-            s.ngrid = ngrid if not reaction.density_log else np.log10(ngrid)
-            s.Tgrid = Tgrid if not reaction.temperature_log else np.log10(Tgrid)
-            s.egrid = egrid if not reaction.energy_log else np.log10(egrid)
-            s.sigmav = np.ascontiguousarray(np.log(reaction.sigmav.to("m**3/s").v))
+            leaf._cdata.BMS[i].logscale[0] = reaction.temperature_log
+            leaf._cdata.BMS[i].logscale[1] = reaction.energy_log
+            leaf._cdata.BMS[i].logscale[2] = reaction.density_log
+            leaf._cdata.BMS_ngrid[i] = ngrid if not reaction.density_log else np.log10(ngrid)
+            leaf._cdata.BMS_Tgrid[i] = Tgrid if not reaction.temperature_log else np.log10(Tgrid)
+            leaf._cdata.BMS_egrid[i] = egrid if not reaction.energy_log else np.log10(egrid)
+            leaf._cdata.BMS_sigmav[i] = np.ascontiguousarray(np.log(reaction.sigmav.to("m**3/s").v))
             LIBASCOT.Linear3D_init(
-                ctypes.byref(s.linear3d),
-                s.egrid.size,
-                s.Tgrid.size,
-                s.ngrid.size,
+                ctypes.byref(leaf._cdata.BMS[i].linear3d),
+                leaf._cdata.BMS_Tgrid[i].size,
+                leaf._cdata.BMS_egrid[i].size,
+                leaf._cdata.BMS_ngrid[i].size,
                 0,
                 0,
                 0,
-                s.egrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.Tgrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.ngrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.sigmav.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+                leaf._cdata.BMS_Tgrid[i][[0, -1]],
+                leaf._cdata.BMS_egrid[i][[0, -1]],
+                leaf._cdata.BMS_ngrid[i][[0, -1]],
+                leaf._cdata.BMS_sigmav[i],
             )
 
-        leaf._cdata.CX = (Struct.AtomicData * len(CX))()
+        leaf._cdata.CX_array = (Struct.AtomicData * len(CX))()
+        leaf._cdata.CX = leaf._cdata.CX_array
+        leaf._cdata.CX_Tgrid = [None] * len(CX)
+        leaf._cdata.CX_egrid = [None] * len(CX)
+        leaf._cdata.CX_sigmav = [None] * len(CX)
         if not len(CX):
             leaf._cdata.CX = None
         for i, reaction in enumerate(CX):
             Tgrid = reaction.temperature.to("J").v
             egrid = reaction.energy.to("J").v
 
-            s = leaf._cdata.CX[i]
-            s.logscale[0] = reaction.energy_log
-            s.logscale[1] = reaction.temperature_log
-            s.Tgrid = Tgrid if not reaction.temperature_log else np.log10(Tgrid)
-            s.egrid = egrid if not reaction.energy_log else np.log10(egrid)
-            s.sigmav = np.ascontiguousarray(np.log(reaction.sigmav.to("m**3/s").v))
+            leaf._cdata.CX[i].logscale[0] = reaction.energy_log
+            leaf._cdata.CX[i].logscale[1] = reaction.temperature_log
+
+            leaf._cdata.CX_Tgrid[i] = Tgrid if not reaction.temperature_log else np.log10(Tgrid)
+            leaf._cdata.CX_egrid[i] = egrid if not reaction.energy_log else np.log10(egrid)
+            leaf._cdata.CX_sigmav[i] = np.ascontiguousarray(np.log(reaction.sigmav.to("m**3/s").v))
             LIBASCOT.Linear2D_init(
-                ctypes.byref(s.linear2d),
-                s.egrid.size,
-                s.Tgrid.size,
+                ctypes.byref(leaf._cdata.CX[i].linear2d),
+                leaf._cdata.CX_Tgrid[i].size,
+                leaf._cdata.CX_egrid[i].size,
                 0,
                 0,
-                s.egrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.Tgrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.sigmav.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+                leaf._cdata.CX_Tgrid[i][[0, -1]],
+                leaf._cdata.CX_egrid[i][[0, -1]],
+                leaf._cdata.CX_sigmav[i],
             )
 
-        leaf._cdata.II = (Struct.AtomicData * len(II))()
+        leaf._cdata.II_array = (Struct.AtomicData * len(II))()
+        leaf._cdata.II = leaf._cdata.II_array
+        leaf._cdata.II_Tgrid = [None] * len(II)
+        leaf._cdata.II_egrid = [None] * len(II)
+        leaf._cdata.II_sigmav = [None] * len(II)
         if not len(II):
             leaf._cdata.II = None
         for i, reaction in enumerate(II):
             Tgrid = reaction.temperature.to("J").v
             egrid = reaction.energy.to("J").v
 
-            s = leaf._cdata.II[i]
-            s.logscale[0] = reaction.energy_log
-            s.logscale[1] = reaction.temperature_log
-            s.Tgrid = Tgrid if not reaction.temperature_log else np.log10(Tgrid)
-            s.egrid = egrid if not reaction.energy_log else np.log10(egrid)
-            s.sigmav = np.ascontiguousarray(np.log(reaction.sigmav.to("m**3/s").v))
+            leaf._cdata.II[i].logscale[0] = reaction.temperature_log
+            leaf._cdata.II[i].logscale[1] = reaction.energy_log
+            leaf._cdata.II_Tgrid[i] = Tgrid if not reaction.temperature_log else np.log10(Tgrid)
+            leaf._cdata.II_egrid[i] = egrid if not reaction.energy_log else np.log10(egrid)
+            leaf._cdata.II_sigmav[i] = np.ascontiguousarray(np.log(reaction.sigmav.to("m**3/s").v))
             LIBASCOT.Linear2D_init(
-                ctypes.byref(s.linear2d),
-                s.egrid.size,
-                s.Tgrid.size,
+                ctypes.byref(leaf._cdata.II[i].linear2d),
+                leaf._cdata.II_Tgrid[i].size,
+                leaf._cdata.II_egrid[i].size,
                 0,
                 0,
-                s.egrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.Tgrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.sigmav.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+                leaf._cdata.II_Tgrid[i][[0, -1]],
+                leaf._cdata.II_egrid[i][[0, -1]],
+                leaf._cdata.II_sigmav[i],
             )
 
         if EI is None:
@@ -392,16 +403,15 @@ class CreateAtomicMixin:
             leaf._cdata.EI = (Struct.AtomicData * 1)()
             Tgrid = EI.temperature.to("J").v
 
-            s = leaf._cdata.EI[0]
-            s.logscale[0] = EI.temperature_log
-            s.Tgrid = Tgrid if not EI.temperature_log else np.log10(Tgrid)
-            s.sigmav = np.ascontiguousarray(np.log(EI.sigmav.to("m**3/s").v))
+            leaf._cdata.EI[0].logscale[0] = EI.temperature_log
+            leaf._cdata.EI_Tgrid = Tgrid if not EI.temperature_log else np.log10(Tgrid)
+            leaf._cdata.EI_sigmav = np.ascontiguousarray(np.log(EI.sigmav.to("m**3/s").v))
             LIBASCOT.Linear1D_init(
-                ctypes.byref(s.linear1d),
-                s.Tgrid.size,
+                ctypes.byref(leaf._cdata.EI[0].linear1d),
+                leaf._cdata.EI_Tgrid.size,
                 0,
-                s.Tgrid[[0, -1]].ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
-                s.sigmav.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+                leaf._cdata.EI_Tgrid[[0, -1]],
+                leaf._cdata.EI_sigmav,
             )
 
         return leaf

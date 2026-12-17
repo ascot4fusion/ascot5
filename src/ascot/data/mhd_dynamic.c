@@ -81,7 +81,7 @@ err_t MhdDynamic_eval_alpha_Phi(
     int interperr = 0;
     for (size_t i = 0; i < mhd->n; i++)
     {
-        if (include_mode != MHD_INCLUDE_ALL && include_mode != i)
+        if (include_mode != MHD_INCLUDE_ALL && include_mode != i + 1)
             continue;
 
         /* Get interpolated values */
@@ -148,7 +148,7 @@ err_t MhdDynamic_eval_alpha_Phi(
     }
 
     err = ERROR_CHECK(
-        err, interperr, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_MHD_DYNAMIC_C);
+        err, interperr && isinside, ERR_INTERPOLATED_OUTSIDE_RANGE, DATA_MHD_DYNAMIC_C);
 
     return err;
 }

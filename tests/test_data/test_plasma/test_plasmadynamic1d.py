@@ -1,4 +1,4 @@
-"""Test plasmadynamic1d.py."""
+"""Test plasma/dynamic1d.py."""
 
 import pytest
 import numpy as np

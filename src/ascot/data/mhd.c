@@ -74,9 +74,8 @@ err_t Mhd_eval_perturbation(
     int include_background, size_t include_mode, Mhd *mhd, Bfield *bfield,
     Boozer *boozer)
 {
-    err_t err = 0;
     real alpha_dalpha[5], Phi_dPhi[5], B_dB[15];
-    err = err ? err : Bfield_eval_b_db(B_dB, r, phi, z, t, bfield);
+    err_t err = Bfield_eval_b_db(B_dB, r, phi, z, t, bfield);
 
     real B[3];
     B[0] = B_dB[0];

@@ -15,8 +15,8 @@ class Mhd(ctypes.Structure):
     """Wrapper for the MHD data in libascot.so."""
 
     _fields_ = [
-        ("stationary", ctypes.POINTER(dynamic.Struct)),
-        ("dynamic", ctypes.POINTER(stationary.Struct)),
+        ("stationary", ctypes.POINTER(stationary.Struct)),
+        ("dynamic", ctypes.POINTER(dynamic.Struct)),
         ("type", ctypes.c_int32),
         ]
 

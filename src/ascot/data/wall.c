@@ -35,22 +35,25 @@ void Wall_offload(Wall *wall)
 }
 
 size_t Wall_eval_intersection(
-    real w_coll[1], real r1, real phi1, real z1, real r2, real phi2, real z2,
+    real rpz[3], real r1, real phi1, real z1, real r2, real phi2, real z2,
     Wall *wall)
 {
-    size_t ret = 0;
+    size_t element = 0;
     switch (wall->type)
     {
     case WALL_CONTOUR2D:
-        ret = WallContour2D_eval_intersection(
-            w_coll, r1, z1, r2, z2, wall->contour2d);
+        element = WallContour2D_eval_intersection(
+            rpz, r1, phi1, z1, r2, phi2, z2, wall->contour2d);
         break;
     case WALL_TRIANGULAR3D:
-        ret = WallTriangular3D_eval_intersection(
-            w_coll, r1, phi1, z1, r2, phi2, z2, wall->triangular3d);
+        element = WallTriangular3D_eval_intersection(
+            rpz, r1, phi1, z1, r2, phi2, z2, wall->triangular3d);
         break;
     }
-    return ret;
+    rpz[0] = element == 0 ? 1.0 : rpz[0];
+    rpz[1] = element == 0 ? 0.0 : rpz[1];
+    rpz[2] = element == 0 ? 0.0 : rpz[2];
+    return element;
 }
 
 size_t Wall_get_n_elements(Wall *wall)
@@ -74,10 +77,10 @@ int Wall_get_flag(size_t idx, Wall *wall)
     switch (wall->type)
     {
     case WALL_CONTOUR2D:
-        flag = wall->contour2d->flag[idx + 1];
+        flag = wall->contour2d->flag[idx];
         break;
     case WALL_TRIANGULAR3D:
-        flag = wall->triangular3d->flag[idx + 1];
+        flag = wall->triangular3d->flag[idx];
         break;
     }
     return flag;

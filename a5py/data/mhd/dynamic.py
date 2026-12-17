@@ -102,9 +102,10 @@ class MhdDynamic(InputVariant):
             nmode = self.toroidalnumber.size
             data = self._cdata.readonly_interp("alpha", "m", idx=0)
             for i in range(1, nmode):
-                data = np.stack((data, self._cdata.readonly_interp("alpha", "m", idx=i)), axis=2)
+                data = np.stack((data, self._cdata.readonly_interp("alpha", "m", idx=i)), axis=0)
             if nmode == 1:
-                data = np.expand_dims(data, axis=2)
+                data = np.expand_dims(data, axis=0)
+            data.flags.writeable = False
             return data
         assert self._file is not None
         return self._file.read("magneticprofile")
@@ -116,9 +117,10 @@ class MhdDynamic(InputVariant):
             nmode = self.toroidalnumber.size
             data = self._cdata.readonly_interp("phi", "V", idx=0)
             for i in range(1, nmode):
-                data = np.stack((data, self._cdata.readonly_interp("phi", "V", idx=i)), axis=2)
+                data = np.stack((data, self._cdata.readonly_interp("phi", "V", idx=i)), axis=0)
             if nmode == 1:
-                data = np.expand_dims(data, axis=2)
+                data = np.expand_dims(data, axis=0)
+            data.flags.writeable = False
             return data
         assert self._file is not None
         return self._file.read("electricprofile")
@@ -173,8 +175,10 @@ class MhdDynamic(InputVariant):
             amplitude,
             frequency,
             phase,
-            np.ascontiguousarray(magneticprofile.transpose((2,0,1)), dtype="f8"),
-            np.ascontiguousarray(electricprofile.transpose((2,0,1)), dtype="f8"),
+            magneticprofile,
+            electricprofile,
+            #np.ascontiguousarray(magneticprofile.transpose((2,0,1)), dtype="f8"),
+            #np.ascontiguousarray(electricprofile.transpose((2,0,1)), dtype="f8"),
         ):
             self._cdata = None
             raise AscotMeltdownError("Could not initialize struct.")
@@ -206,7 +210,7 @@ class MhdDynamic(InputVariant):
             "frequency",
             "phase",
         ]
-        return {field: getattr(self, field) for field in fields}
+        return {field: getattr(self, field).copy() for field in fields}
 
     def stage(self) -> None:
         super().stage()
@@ -275,11 +279,11 @@ class CreateMixin(TreeMixin):
             This is a scalar value that scales both :math:`\alpha` and
             :math:`\tilde{\Phi}`. This is equal to one by default.
         frequency : array_like (nmode,), optional
-            Mode frequency :math:`\omega` [rad/s].
+            Mode frequency :math:`\omega`.
 
             By default this is set to zero.
         phase : array_like (nmode,), optional
-            Mode phase :math:`\varphi` [rad].
+            Mode phase :math:`\varphi`.
 
             By default this is set to zero.
         note : str, optional
@@ -316,16 +320,16 @@ class CreateMixin(TreeMixin):
 
         nrho, ntime, nmode = rhogrid.size, timegrid.size, toroidalnumber.size
         with utils.validate_variables() as v:
-            phase = v.validate("phase", phase, (nmode,), "rad")
-            amplitude = v.validate("amplitude", amplitude, (nmode,), "1")
+            phase = v.validate("phase", phase, (nmode,), "rad", default=np.zeros(nmode))
+            amplitude = v.validate("amplitude", amplitude, (nmode,), "1", default=np.ones(nmode))
             frequency = v.validate(
-                "frequency", frequency, (nmode,), "rad/s"
+                "frequency", frequency, (nmode,), "rad/s", default=np.zeros(nmode)
             )
             magneticprofile = v.validate(
-                "magneticprofile", magneticprofile, (nrho, ntime, nmode), "m"
+                "magneticprofile", magneticprofile, (nmode, nrho, ntime), "m"
             )
             electricprofile = v.validate(
-                "electricprofile", electricprofile, (nrho, ntime, nmode), "V"
+                "electricprofile", electricprofile, (nmode, nrho, ntime), "V"
             )
 
         utils.validate_abscissa(rhogrid, "rhogrid")

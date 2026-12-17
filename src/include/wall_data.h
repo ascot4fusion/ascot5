@@ -13,8 +13,8 @@
  */
 typedef enum Wall_type
 {
-    WALL_CONTOUR2D,    /**< Corresponds to WallContour2D.                     */
-    WALL_TRIANGULAR3D, /**< Corresponds to WallTriangular3D.                  */
+    WALL_CONTOUR2D = 1, /**< Corresponds to WallContour2D.                    */
+    WALL_TRIANGULAR3D,  /**< Corresponds to WallTriangular3D.                 */
 } Wall_type;
 
 /**
@@ -37,19 +37,14 @@ typedef struct
 {
     size_t n;            /**< Number of wall triangles.                       */
     size_t depth;        /**< Depth of the octree.                            */
-    size_t ngrid;        /**< Number of cells computational volume is divided
-                              to in each direction. ngrid = 2^(depth-1).      */
     size_t n_tree_array; /**< Number of elements in tree_array.               */
     int *flag;           /**< Flags used to label wall elements.              */
     float xmin;          /**< Minimum extend on x-direction [m].              */
     float xmax;          /**< Maximum extend on x-direction [m].              */
-    float dx;            /**< Octree cell width in x-direction [m].           */
     float ymin;          /**< Minimum extend on y-direction [m].              */
     float ymax;          /**< Maximum extend on y-direction [m].              */
-    float dy;            /**< Octree cell width in y-direction [m].           */
     float zmin;          /**< Minimum extend on z-direction [m].              */
     float zmax;          /**< Maximum extend on z-direction [m].              */
-    float dz;            /**< Octree cell width in z-direction [m].           */
     float *vertices;     /**< Array of wall triangle coordinates.             */
 
     /**
