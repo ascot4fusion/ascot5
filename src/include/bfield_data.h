@@ -113,15 +113,16 @@ typedef struct
  */
 typedef struct
 {
-    real axisrz[2];    /**< Magnetic axis (R, z) coordinates [m].             */
-    real psilimits[2]; /**< Poloidal flux at axis and separatrix [Wb/rad].    */
-    Vertex2D *vertices;      /**< Mesh vertices and field values.      */
-    mesh_index_t *indices;   /**< Vertex indices, 3 per triangle.      */
-    mesh_index_t *neighbors; /**< Neighbour triangles, 3 per triangle. */
-    BAH bah;                 /**< Acceleration structure to speed up 
-                                  random triangle intersections        */
-    size_t vertex_count;     /**< Number of vertices.                  */
-    size_t triangle_count;   /**< Number of triangles.                 */
+    real axisrz[2];             /**< Magnetic axis (R, z) coordinates [m].          */
+    real psilimits[2];          /**< Poloidal flux at axis and separatrix [Wb/rad]. */
+    Vertex2D *vertices;         /**< Mesh vertices gradients                        */
+    Vertex2DGradiant *vertex_gradients; /**< Mesh vertex field gradients.           */
+    mesh_index_t *indices;      /**< Vertex indices, 3 per triangle.                */
+    mesh_index_t *neighbors;    /**< Neighbour triangles, 3 per triangle.           */
+    BAH bah;                    /**< Acceleration structure to speed up
+                                     random triangle intersections                  */
+    size_t vertex_count;        /**< Number of vertices.                            */
+    size_t triangle_count;      /**< Number of triangles.                           */
 } BfieldMesh2D;
 
 /**

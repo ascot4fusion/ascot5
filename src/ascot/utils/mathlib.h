@@ -116,6 +116,51 @@ void math_linspace(real *vec, real a, real b, size_t n);
     } while (0)
 
 /**
+ * Calculate multiplication of 3D vector and scalar: a * s.
+ *
+ * @param a vector.
+ * @param s scalar.
+ * @param c The the multiplication of a and s.
+ */
+#define math_scalarvecmul(a, s, c)                                                   \
+    {                                                                          \
+        (c)[0] = (a)[0] * s;                                              \
+        (c)[1] = (a)[1] * s;                                              \
+        (c)[2] = (a)[2] * s;                                              \
+    }                                                                          \
+    while (0)
+
+/**
+ * Calculate addition of two 3D vectors: a + b = c.
+ *
+ * @param a First vector.
+ * @param b Second vector.
+ * @param c The addition of a and b.
+ */
+#define math_vecadd(a, b, c)                                                   \
+    {                                                                          \
+        (c)[0] = (a)[0] + (b)[0];                                              \
+        (c)[1] = (a)[1] + (b)[1];                                              \
+        (c)[2] = (a)[2] + (b)[2];                                              \
+    }                                                                          \
+    while (0)
+
+/**
+ * Calculate subtraction of two 3D vectors: a - b = c.
+ *
+ * @param a First vector.
+ * @param b Second vector.
+ * @param c The subtraction of a and b.
+ */
+#define math_vecsub(a, b, c)                                                   \
+    {                                                                          \
+        (c)[0] = (a)[0] - (b)[0];                                              \
+        (c)[1] = (a)[1] - (b)[1];                                              \
+        (c)[2] = (a)[2] - (b)[2];                                              \
+    }                                                                          \
+    while (0)
+
+/**
  * Calculate dot product of two 3D vectors.
  *
  * @param a First vector.

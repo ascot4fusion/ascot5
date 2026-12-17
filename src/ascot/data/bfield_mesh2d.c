@@ -6,6 +6,7 @@
 #include "bfield_data.h"
 #include "defines.h"
 #include "utils/bah.h"
+#include "utils/clough_tocher.h"
 #include "utils/interp.h"
 #include "utils/mathlib.h"
 #include <math.h>
@@ -42,7 +43,9 @@ int BfieldMesh2D_init(
     bfield->vertex_count = nr * nz;
     bfield->vertices = xmalloc(&err, bfield->vertex_count * sizeof(Vertex2D));
     ALLOC_ERR_CHECK
-
+    bfield->vertex_gradients = xmalloc(&err, bfield->vertex_count * sizeof(Vertex2DGradiant));
+    ALLOC_ERR_CHECK
+    
     for (size_t r = 0; r < nr; r++)
     {
         for (size_t z = 0; z < nz; z++)
@@ -147,6 +150,8 @@ int BfieldMesh2D_init(
     
     ALLOC_ERR_CHECK;
 
+    err = ct_create(bfield);
+
     /* neighbors[3 * t + k] is the triangle across the edge opposite vertex k
      * of triangle t, or MESH_INDEX_NONE on the boundary. With
      * A = (r, z), B = (r+1, z), C = (r, z+1), D = (r+1, z+1):
@@ -188,9 +193,11 @@ int BfieldMesh2D_init(
 void BfieldMesh2D_free(BfieldMesh2D *bfield)
 {
     free(bfield->vertices);
+    free(bfield->vertex_gradients);
     free(bfield->indices);
     free(bfield->neighbors);
 
+    ct_free(bfield);
     bah_free(&bfield->bah);
 }
 
@@ -202,6 +209,7 @@ void BfieldMesh2D_offload(BfieldMesh2D *bfield)
         bfield->bah.nodes [0:bfield->bah.node_count],
         bfield->bah.triangles_ids [0:bfield->bah.triangle_count],
         bfield->vertices [0:bfield->vertex_count],
+        bfield->vertex_gradients [0:bfield->vertex_count],
         bfield->indices [0:3 * bfield->triangle_count],
         bfield->neighbors [0:3 * bfield->triangle_count])
 }

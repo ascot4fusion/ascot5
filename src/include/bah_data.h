@@ -10,13 +10,23 @@
 /**
  * Mesh vertex: its position and the field values tabulated at it.
  */
-typedef struct Vertex2D
+typedef struct
 {
     real r, z;   /**< Vertex (R, z) coordinates [m].                       */
     real psi;    /**< Poloidal flux [Wb/rad].                              */
     real br, bz; /**< R and z components of B [T].                         */
     real bphi;   /**< phi component of B [T].                              */
 } Vertex2D;
+
+/**
+ * Estimate gradiant of field values tabulated at the vertex point.
+ */
+typedef struct
+{
+    real psi[2];       /**< Poloidal flux [Wb/rad].                              */
+    real br[2], bz[2]; /**< R and z components of B [T].                         */
+    real bphi[2];      /**< phi component of B [T].                              */
+} Vertex2DGradiant;
 
 /**
  * Axis aligned bounding square

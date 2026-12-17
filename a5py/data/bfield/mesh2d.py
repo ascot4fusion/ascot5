@@ -75,6 +75,7 @@ class Struct(DataStruct):
         ("axisrz", ctypes.c_double * 2),
         ("psilimits", ctypes.c_double * 2),
         ("vertices", ctypes.POINTER(Vertex2D)),
+        ("vertex_gradients", ctypes.c_void_p), # TODO: replace with actual struct type
         ("indices", ctypes.POINTER(MeshIndex)),
         ("neighbors", ctypes.POINTER(MeshIndex)),
         ("bah", BAH),
