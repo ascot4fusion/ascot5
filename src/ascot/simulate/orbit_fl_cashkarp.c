@@ -129,8 +129,7 @@ void step_fl_cashkarp(
             k6[2] /= normB;
             k6[1] /= tempy[0];
 
-            real rk5[3];
-            real err = 0.0;
+            real rk5[3], rk4[3];
             for (int j = 0; j < 3; j++)
             {
                 rk5[j] =
@@ -138,18 +137,24 @@ void step_fl_cashkarp(
                     h[i] * ((37.0 / 378) * k1[j] + (250.0 / 621) * k3[j] +
                             (125.0 / 594) * k4[j] + (512.0 / 1771) * k6[j]);
 
-                real rk4 = yprev[j] +
-                           h[i] * ((2825.0 / 27648) * k1[j] +
-                                   (18575.0 / 48384) * k3[j] +
-                                   (13525.0 / 55296) * k4[j] +
-                                   (277.0 / 14336) * k5[j] + (1.0 / 4) * k6[j]);
+                rk4[j] = yprev[j] +
+                         h[i] * ((2825.0 / 27648) * k1[j] +
+                                 (18575.0 / 48384) * k3[j] +
+                                 (13525.0 / 55296) * k4[j] +
+                                 (277.0 / 14336) * k5[j] + (1.0 / 4) * k6[j]);
 
-                real yerr = fabs(rk5[j] - rk4);
-                real ytol = fabs(yprev[j]) + fabs(k1[j] * h[i]) + DBL_EPSILON;
-                err = fmax(err, yerr / ytol);
             }
-
-            err = err / tol;
+            real rk1[3] = {
+                    k1[0] * h[i], k1[1] * h[i], k1[2] * h[i]};
+            real yerr = math_sq(rk5[0] - rk4[0]) +
+                        4 * rk5[0] * rk4[0] *
+                            math_sq(sin((rk5[1] - rk4[1]) / 2)) +
+                        math_sq(rk5[2] - rk4[2]);
+            real ytol = math_sq(yprev[0] - rk1[0]) +
+                        4 * yprev[0] * rk1[0] *
+                            math_sq(sin((yprev[1] - rk1[1]) / 2)) +
+                        math_sq(yprev[2] - rk1[2]) + DBL_EPSILON;
+            real err = sqrt(yerr / ytol) / tol;
             if (err <= 1)
             {
                 /* Time step accepted */
