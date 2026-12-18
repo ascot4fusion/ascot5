@@ -169,22 +169,22 @@ class BfieldSpline2D(InputVariant):
 class CreateMixin(TreeMixin):
     """Provides the factory method."""
 
-    #pylint: disable=protected-access, too-many-arguments, too-many-locals
+    # pylint: disable=protected-access, too-many-arguments, too-many-locals
     def create_bfieldspline2d(
-            self,
-            rgrid: utils.ArrayLike,
-            zgrid: utils.ArrayLike,
-            psi: utils.ArrayLike,
-            bphi: utils.ArrayLike,
-            br: Optional[utils.ArrayLike]=None,
-            bz: Optional[utils.ArrayLike]=None,
-            axisrz: Optional[utils.ArrayLike]=None,
-            psilimits: Optional[utils.ArrayLike]=None,
-            note: Optional[str]=None,
-            activate: bool=False,
-            preview: bool=False,
-            save: Optional[bool]=None,
-            ) -> BfieldSpline2D:
+        self,
+        rgrid: utils.ArrayLike,
+        zgrid: utils.ArrayLike,
+        psi: utils.ArrayLike,
+        bphi: utils.ArrayLike,
+        axisrz: utils.ArrayLike,
+        psilimits: utils.ArrayLike,
+        br: Optional[utils.ArrayLike] = None,
+        bz: Optional[utils.ArrayLike] = None,
+        note: Optional[str] = None,
+        activate: bool = False,
+        preview: bool = False,
+        save: Optional[bool] = None,
+    ) -> BfieldSpline2D:
         r"""Create axisymmetric tokamak field that is interpolated with splines.
 
         This method creates a field that is suitable for simulations where
@@ -205,6 +205,13 @@ class CreateMixin(TreeMixin):
             Tabulated values of poloidal flux.
         bphi : array_like (nr,nz)
             Tabulated values of  toroidal component of the magnetic field.
+        axisrz : array_like (2,)
+            Magnetic axis :math:`(R,z)` coordinates.
+        psilimits : array_like (2,)
+            Poloidal flux values on the magnetic axis and on the separatrix.
+
+            These normalize ``psi`` to :math:`\rho`, so they must be consistent
+            with ``psi``.
         br : array_like (nr,nz), *optional*
             Tabulated values of :math:`R` component of the non-equilibrium
             magnetic field.
@@ -215,19 +222,6 @@ class CreateMixin(TreeMixin):
             magnetic field.
 
             In most cases this should not be set, see the notes below.
-        axisrz : array_like (2,), *optional*
-            Magnetic axis :math:`(R,z)` coordinates.
-
-            The recommendation is not to set this variable in which case the
-            location of the axis is interpolated internally. If the
-            interpolation fails (which can happen when e.g.the data covers the
-            PF coil positions), this can be used to set the correct location.
-        psilimits : array_like (2,), *optional*
-            Poloidal flux values on the magnetic axis and on the separatrix.
-
-            By default the inner limit is interpolated internally using the
-            ``axisrz`` position. The outer limit is assumed to be
-            :math:`\psi=0`.
         note : str, *optional*
             A short note to document this data.
 
@@ -282,7 +276,7 @@ class CreateMixin(TreeMixin):
            can be used instead. Doing so requires that ``psi`` is scaled down to
            insignificant value so that :math:`B_\theta` can be provided
            explicitly via ``br`` and ``bz``. Remember to scale ``psilimits`` as
-           well (if provided explicitly). Caution is advised as this invalidates
+           well. Caution is advised as this invalidates
            the divergence-free quality of the field.
         """
         with utils.validate_variables() as v:
@@ -300,16 +294,9 @@ class CreateMixin(TreeMixin):
                 "bz", bz, (nr, nz), "T", default=np.full((nr, nz), 0.0)
                 )
 
-        interpolated_psi = unyt.unyt_array(0.0, "Wb/rad")
-        interpolated_axisrz = unyt.unyt_array([6.2, 0], "m")
         with utils.validate_variables() as v:
-            axisrz = v.validate(
-                "axisrz", axisrz, (2,), "m", default=interpolated_axisrz.v
-                )
-            psilimits = v.validate(
-                "psilimits", psilimits, (2,), "Wb/rad",
-                default=np.array([interpolated_psi.v, 0.0]),
-                )
+            axisrz = v.validate("axisrz", axisrz, (2,), "m")
+            psilimits = v.validate("psilimits", psilimits, (2,), "Wb/rad")
 
         for abscissa in ["rgrid", "zgrid"]:
             utils.validate_abscissa(locals()[abscissa], abscissa)
