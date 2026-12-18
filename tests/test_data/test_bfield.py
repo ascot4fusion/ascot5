@@ -10,7 +10,8 @@ from a5py import Ascot
 from a5py.engine.interpolate import evaluate, qnt_mapping
 from a5py.libascot import LIBASCOT
 from a5py.templates import (
-    PremadeMagneticField, TransmuteAnalyticalBfieldToSplines,
+    BfieldToQuadtree2D, PremadeMagneticField,
+    TransmuteAnalyticalBfieldToSplines,
 )
 
 from .conf import create_input
@@ -290,6 +291,89 @@ def test_benchmark_linear3d_vs_spline(tabulated_fields, monkeypatch):
             best = min(ctimes)
             print(f"{name:<11}{errors['b']:>11.2e}{errors['psi']:>11.2e}"
                   f"{jacerror:>11.2e}{1e3*best:>11.1f}"
+                  f"{1e9*best/n:>10.0f}")
+    finally:
+        LIBASCOT.omp_set_num_threads(nthreads)
+
+
+def test_benchmark_quadtree2d_vs_spline2d(tabulated_fields, monkeypatch):
+    """Compare accuracy and evaluation speed of BfieldQuadtree2D against
+    BfieldSpline2D using an analytical ITER-like circular field as reference.
+
+    The quadtree parameters are chosen to achieve error rates comparable to
+    the 60x100 ``BfieldSpline2D`` grid (``err B ~ 5e-7``, ``err psi ~ 1e-7``,
+    ``err jac ~ 1e-4``), testing both level-0 (``22x36``) and level-1
+    (``8x8`` refined over the plasma band) trees (4 stored fields, matching
+    ``BfieldSpline2D`` which always evaluates 4 splines). Only the C evaluation is timed, and on a single OpenMP thread.
+
+    Run with ``pytest -s`` to see the results.
+    """
+    ascot = Ascot()
+    reference, tabulated = tabulated_fields
+    spline2d = tabulated["Spline2D"]
+    rlim = spline2d.rgrid[[0, -1]]
+    zlim = spline2d.zgrid[[0, -1]]
+
+    def ref_field(r, z):
+        vals = evaluate(
+            r*unyt.m, 0*unyt.deg, z*unyt.m, 0*unyt.s,
+            "psi", "br", "bphi", "bz", bfield=reference,
+            )
+        return np.column_stack([v.v for v in vals])
+
+    qt_l0 = BfieldToQuadtree2D(
+        ascot, ref_field, rlim, zlim, 22, 36,
+        reference.axisrz, reference.psilimits,
+        psi_tolerance=5e-6, b_tolerance=2e-5, jac_tolerance=5e-4,
+        ).create_input(preview=True)
+    plasma_l1 = [(i, j) for i in range(8) for j in range(1, 7)]
+    qt_l1 = BfieldToQuadtree2D(
+        ascot, ref_field, rlim, zlim, 8, 8,
+        reference.axisrz, reference.psilimits,
+        psi_tolerance=1e-3, b_tolerance=1e-3, jac_tolerance=1e-2,
+        split1=plasma_l1,
+        ).create_input(preview=True)
+
+    fields = {
+        "Analytical": reference,
+        "Spline2D": spline2d,
+        "QT2D-22x36": qt_l0,
+        "QT2D-8x8-L1": qt_l1,
+        }
+
+    n = 100_000
+    niter = 20
+    r, phi, z = _plasma_points(n, seed=3)
+
+    ctimes = []
+    interpolate_c = LIBASCOT.ascot_interpolate
+    def timed_interpolate_c(*args):
+        start = time.perf_counter()
+        interpolate_c(*args)
+        ctimes.append(time.perf_counter() - start)
+    monkeypatch.setattr(LIBASCOT, "ascot_interpolate", timed_interpolate_c)
+
+    print(
+        f"\nBenchmark: iter-circular, {spline2d.rgrid.size}x"
+        f"{spline2d.zgrid.size} Spline2D (R,z) grid, {n} points, "
+        f"{niter} iterations, B + psi + Jacobian, C evaluation on one thread"
+        )
+    print(f"{'scheme':<17}{'err B':>11}{'err psi':>11}{'err jac':>11}"
+          f"{'min [ms]':>11}{'med [ms]':>11}{'ns/point':>10}")
+    nthreads = LIBASCOT.omp_get_max_threads()
+    LIBASCOT.omp_set_num_threads(1)
+    try:
+        for name, field in fields.items():
+            errors = _relative_errors(field, reference, r, phi, z)
+            jacerror = max(errors[k] for k in qnt_mapping["bjac"])
+            ctimes.clear()
+            for _ in range(niter):
+                evaluate(r, phi, z, 0*unyt.s, "br", "bphi", "bz", "psi",
+                         *qnt_mapping["bjac"], bfield=field)
+            best = min(ctimes)
+            median = float(np.median(ctimes))
+            print(f"{name:<17}{errors['b']:>11.2e}{errors['psi']:>11.2e}"
+                  f"{jacerror:>11.2e}{1e3*best:>11.1f}{1e3*median:>11.1f}"
                   f"{1e9*best/n:>10.0f}")
     finally:
         LIBASCOT.omp_set_num_threads(nthreads)
