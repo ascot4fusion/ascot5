@@ -16,7 +16,7 @@ init_fun(
 
 schemes_and_ranks = [
     ("Linear1D", ("f")),
-    ("Linear2D", ("f", "f_df")),
+    ("Linear2D", ("f", "f_ddf")),
     ("Linear3D", ("f", "f_df")),
     ("Spline1D", ("f", "f_ddf")),
     ("Spline2D", ("f", "f_ddf")),
@@ -183,7 +183,7 @@ def test_spline_1d(scheme, rank, periodic):
 @pytest.mark.parametrize("periodic", [True, False], ids=["periodic", "natural"])
 @pytest.mark.parametrize(
     "scheme, rank",
-    [("Linear2D", "f"), ("Linear2D", "f_df"), ("Spline2D", "f"), ("Spline2D", "f_ddf")],
+    [("Linear2D", "f"), ("Linear2D", "f_ddf"), ("Spline2D", "f"), ("Spline2D", "f_ddf")],
 )
 def test_interpolate_2d(scheme, rank, periodic):
     nq = 1000
@@ -314,7 +314,7 @@ def test_interpolate_3d(scheme, rank, periodic):
         [
             ("Linear1D", "f"),
             ("Linear2D", "f"),
-            ("Linear2D", "f_df"),
+            ("Linear2D", "f_ddf"),
             ("Linear3D", "f"),
             ("Linear3D", "f_df"),
             ("Spline1D", "f"),
