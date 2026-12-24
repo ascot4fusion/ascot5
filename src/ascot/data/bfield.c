@@ -5,6 +5,7 @@
 #include "bfield_analytical.h"
 #include "bfield_cartesian.h"
 #include "bfield_linear3d.h"
+#include "bfield_quadtree2d.h"
 #include "bfield_spline2d.h"
 #include "bfield_spline3d.h"
 #include "bfield_stellarator.h"
@@ -34,6 +35,9 @@ void Bfield_free(Bfield *bfield)
     case BFIELD_STELLARATOR:
         BfieldStellarator_free(bfield->stellarator);
         break;
+    case BFIELD_QUADTREE2D:
+        BfieldQuadtree2D_free(bfield->quadtree2d);
+        break;
     }
 }
 
@@ -58,6 +62,9 @@ void Bfield_offload(Bfield *bfield)
         break;
     case BFIELD_STELLARATOR:
         BfieldStellarator_offload(bfield->stellarator);
+        break;
+    case BFIELD_QUADTREE2D:
+        BfieldQuadtree2D_offload(bfield->quadtree2d);
         break;
     }
 }
@@ -86,6 +93,9 @@ err_t Bfield_eval_psi(
         break;
     case BFIELD_STELLARATOR:
         err = BfieldStellarator_eval_psi(psi, r, phi, z, bfield->stellarator);
+        break;
+    case BFIELD_QUADTREE2D:
+        err = BfieldQuadtree2D_eval_psi(psi, r, z, bfield->quadtree2d);
         break;
     }
 
@@ -120,6 +130,10 @@ err_t Bfield_eval_psi_dpsi(
     case BFIELD_STELLARATOR:
         err = BfieldStellarator_eval_psi_dpsi(
             psi_dpsi, r, phi, z, bfield->stellarator);
+        break;
+    case BFIELD_QUADTREE2D:
+        err =
+            BfieldQuadtree2D_eval_psi_dpsi(psi_dpsi, r, z, bfield->quadtree2d);
         break;
     }
 
@@ -159,6 +173,10 @@ err_t Bfield_eval_rho(real rho[2], real psi, Bfield *bfield)
     case BFIELD_STELLARATOR:
         psi0 = bfield->stellarator->psilimits[0];
         delta = bfield->stellarator->psilimits[1] - psi0;
+        break;
+    case BFIELD_QUADTREE2D:
+        psi0 = bfield->quadtree2d->psilimits[0];
+        delta = bfield->quadtree2d->psilimits[1] - psi0;
         break;
     }
 
@@ -204,6 +222,10 @@ err_t Bfield_eval_rho_drho(real rho_drho[4], real psi_dpsi[4], Bfield *bfield)
         psi0 = bfield->stellarator->psilimits[0];
         delta = bfield->stellarator->psilimits[1] - psi0;
         break;
+    case BFIELD_QUADTREE2D:
+        psi0 = bfield->quadtree2d->psilimits[0];
+        delta = bfield->quadtree2d->psilimits[1] - psi0;
+        break;
     }
 
     real rho_squared = (psi_dpsi[0] - psi0) / delta;
@@ -244,6 +266,9 @@ err_t Bfield_eval_b(real b[3], real r, real phi, real z, real t, Bfield *bfield)
         break;
     case BFIELD_STELLARATOR:
         err = BfieldStellarator_eval_b(b, r, phi, z, bfield->stellarator);
+        break;
+    case BFIELD_QUADTREE2D:
+        err = BfieldQuadtree2D_eval_b(b, r, z, bfield->quadtree2d);
         break;
     }
 
@@ -298,6 +323,12 @@ err_t Bfield_eval_b_db(
         b_db[13] = 0.0;
         b_db[14] = 0.0;
         break;
+    case BFIELD_QUADTREE2D:
+        err = BfieldQuadtree2D_eval_b_db(b_db, r, z, bfield->quadtree2d);
+        b_db[12] = 0.0;
+        b_db[13] = 0.0;
+        b_db[14] = 0.0;
+        break;
     }
 
     b_db[0] = err ? 1.0 : b_db[0];
@@ -341,6 +372,9 @@ err_t Bfield_eval_axis_rz(real axisrz[2], Bfield *bfield, real phi)
         break;
     case BFIELD_STELLARATOR:
         err = BfieldStellarator_eval_axisrz(axisrz, phi, bfield->stellarator);
+        break;
+    case BFIELD_QUADTREE2D:
+        err = BfieldQuadtree2D_eval_axisrz(axisrz, bfield->quadtree2d);
         break;
     }
 

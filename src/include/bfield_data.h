@@ -21,6 +21,7 @@ typedef enum Bfield_type
     BFIELD_SPLINE3D,      /**< Corresponds to BfieldSpline3D.                 */
     BFIELD_LINEAR3D,      /**< Corresponds to BfieldLinear3D.                 */
     BFIELD_STELLARATOR,   /**< Corresponds to BfieldStellarator.              */
+    BFIELD_QUADTREE2D,    /**< Corresponds to BfieldQuadtree2D.               */
 } Bfield_type;
 
 /**
@@ -117,6 +118,19 @@ typedef struct
 } BfieldStellarator;
 
 /**
+ * Adaptive spline-tree axisymmetric magnetic field data.
+ *
+ * Fields in the tree: psi - psilimits[0] [Wb/rad], F = R*Bphi [T*m], and the
+ * residual B_R, B_z [T].
+ */
+typedef struct
+{
+    real axisrz[2];    /**< Magnetic axis (R, z) coordinates [m].             */
+    real psilimits[2]; /**< Poloidal flux at axis and separatrix [Wb/rad].    */
+    BQuadtree2D tree;  /**< The tree holding all fields.                      */
+} BfieldQuadtree2D;
+
+/**
  * Magnetic field simulation data.
  *
  * The intended usage is that only single type of data is used at a time. This
@@ -130,6 +144,7 @@ typedef struct
     BfieldSpline3D *spline3d;       /**< Spline 3D data.                      */
     BfieldLinear3D *linear3d;       /**< Linear 3D data.                      */
     BfieldStellarator *stellarator; /**< Stellarator data.                    */
+    BfieldQuadtree2D *quadtree2d;   /**< Adaptive spline-tree data.           */
     Bfield_type type;               /**< Current magnetic field type.         */
 } Bfield;
 

@@ -9,12 +9,14 @@
     ~BfieldSpline3D
     ~BfieldLinear3D
     ~BfieldStellarator
+    ~BfieldQuadtree2D
     ~CreateBfieldMixin.create_bfieldcartesian
     ~CreateBfieldMixin.create_bfieldanalytical
     ~CreateBfieldMixin.create_bfieldspline2d
     ~CreateBfieldMixin.create_bfieldspline3d
     ~CreateBfieldMixin.create_bfieldlinear3d
     ~CreateBfieldMixin.create_bfieldstellarator
+    ~CreateBfieldMixin.create_bfieldquadtree2d
 
 .. rubric:: Classes
 
@@ -36,6 +38,9 @@
 .. autoclass:: BfieldStellarator
     :members:
 
+.. autoclass:: BfieldQuadtree2D
+    :members:
+
 .. autoclass:: CreateBfieldMixin
     :members:
     :inherited-members:
@@ -52,16 +57,18 @@ from . import spline2d
 from . import spline3d
 from . import linear3d
 from . import stellarator
+from . import quadtree2d
 from .cartesian import BfieldCartesian
 from .analytical import BfieldAnalytical
 from .spline2d import BfieldSpline2D
 from .spline3d import BfieldSpline3D
 from .linear3d import BfieldLinear3D
 from .stellarator import BfieldStellarator
+from .quadtree2d import BfieldQuadtree2D
 
 BfieldType: TypeAlias = (
     BfieldCartesian | BfieldAnalytical | BfieldSpline2D | BfieldSpline3D |
-    BfieldLinear3D | BfieldStellarator
+    BfieldLinear3D | BfieldStellarator | BfieldQuadtree2D
     )
 """Union of all possible magnetic field types."""
 
@@ -78,6 +85,7 @@ class Bfield(ctypes.Structure):
         ("spline3d", ctypes.POINTER(spline3d.Struct)),
         ("linear3d", ctypes.POINTER(linear3d.Struct)),
         ("stellarator", ctypes.POINTER(stellarator.Struct)),
+        ("quadtree2d", ctypes.POINTER(quadtree2d.Struct)),
         ("type", ctypes.c_int32),
     ]
 
@@ -90,6 +98,7 @@ class CreateBfieldMixin(
     spline3d.CreateMixin,
     linear3d.CreateMixin,
     stellarator.CreateMixin,
+    quadtree2d.CreateMixin,
     ):
     """Mixin class used by :class:`.AscotData` to create magnetic field input.
 
@@ -104,4 +113,5 @@ __all__  = [
     "BfieldSpline3D",
     "BfieldLinear3D",
     "BfieldStellarator",
+    "BfieldQuadtree2D",
     ]

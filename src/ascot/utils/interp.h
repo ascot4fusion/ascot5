@@ -404,4 +404,61 @@ DECLARE_TARGET_END
  */
 int solve_compact_cubic_spline(size_t n, real c[2 * n], real f[n], int bc);
 
+/**
+ * Initialize an adaptive 2D compact-spline tree.
+ *
+ * @param tree Pointer to struct to be initialized.
+ * @param nx0 Coarse cells in x.
+ * @param ny0 Coarse cells in y.
+ * @param nfield Fields stored at each point.
+ * @param n1 Number of level-1 patches.
+ * @param n2 Number of level-2 patches.
+ * @param xlim Box limits in x.
+ * @param ylim Box limits in y.
+ * @param root Level-1 patch of each coarse cell, or -1 (not copied).
+ * @param tab1 Level-2 patch of each level-1 cell, or -1 (not copied).
+ * @param c0 Coarse grid point data (not copied).
+ * @param cn Patch point data (not copied).
+ */
+void BQuadtree2D_init(
+    BQuadtree2D *tree, size_t nx0, size_t ny0, size_t nfield, size_t n1,
+    size_t n2, double xlim[2], double ylim[2], int *root, int *tab1, double *c0,
+    double *cn);
+
+GPU_DECLARE_TARGET_SIMD_UNIFORM(tree, nfield)
+/**
+ * Interpolate the first ``nfield`` fields of an adaptive 2D compact-spline
+ * tree.
+ *
+ * @param f Interpolated values.
+ *        Layout: [nfield].
+ * @param tree The tree.
+ * @param nfield Number of fields to evaluate (at most ``tree->nfield``).
+ * @param x Query point x coordinate.
+ * @param y Query point y coordinate.
+ *
+ * @return Zero on success and one if the point is outside the domain.
+ */
+int BQuadtree2D_eval_f(
+    real *f, BQuadtree2D *tree, size_t nfield, real x, real y);
+DECLARE_TARGET_END
+
+GPU_DECLARE_TARGET_SIMD_UNIFORM(tree, nfield)
+/**
+ * Interpolate the first ``nfield`` fields of an adaptive 2D compact-spline
+ * tree and their first and second order derivatives.
+ *
+ * @param f_df Interpolated values and derivatives.
+ *        Layout: [nfield][f, f_x, f_y, f_xx, f_yy, f_xy].
+ * @param tree The tree.
+ * @param nfield Number of fields to evaluate (at most ``tree->nfield``).
+ * @param x Query point x coordinate.
+ * @param y Query point y coordinate.
+ *
+ * @return Zero on success and one if the point is outside the domain.
+ */
+int BQuadtree2D_eval_f_ddf(
+    real *f_df, BQuadtree2D *tree, size_t nfield, real x, real y);
+DECLARE_TARGET_END
+
 #endif

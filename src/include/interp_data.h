@@ -144,4 +144,26 @@ typedef struct
     real *c;      /**< Interpolant values at the grid points (nx,).           */
 } Linear3D;
 
+/**
+ * Adaptive 2D compact-spline tree for the magnetic field.
+ *
+ * All arrays are C order with x (R) before y (z). The data is not copied.
+ */
+typedef struct
+{
+    size_t nx0;     /**< Coarse cells in x.                                   */
+    size_t ny0;     /**< Coarse cells in y.                                   */
+    size_t nfield;  /**< Number of fields stored at each point.               */
+    size_t n1;      /**< Number of level-1 patches.                           */
+    size_t n2;      /**< Number of level-2 patches.                           */
+    double dx;      /**< Coarse cell size in x.                               */
+    double dy;      /**< Coarse cell size in y.                               */
+    double xlim[2]; /**< Box limits in x.                                     */
+    double ylim[2]; /**< Box limits in y.                                     */
+    int *root;      /**< [nx0][ny0]: -1 or level-1 patch in [0, n1).          */
+    int *tab1;      /**< [n1][64]: -1 or level-2 patch in [n1, n1+n2).        */
+    double *c0;     /**< Coarse grid [nx0+1][ny0+1][nfield][4].               */
+    double *cn;     /**< Patches [n1+n2][9][9][nfield][4], level 1 first.     */
+} BQuadtree2D;
+
 #endif
