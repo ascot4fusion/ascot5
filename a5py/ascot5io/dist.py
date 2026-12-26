@@ -1195,8 +1195,8 @@ class Dist(DataContainer):
         particle number unlike the alternative which would be to interpolate
         the particle density, but which otherwise could be more accurate.
 
-        Energy is in electronvolts and pitch is ppa/(ppa^2 + ppe^2)^0.5. The
-        transformation is relativistic.
+        Energy edges without units are in electronvolts. Pitch is
+        ppa/(ppa^2 + ppe^2)^0.5. The transformation is relativistic.
 
         Parameters
         ----------
@@ -1210,9 +1210,8 @@ class Dist(DataContainer):
         ekin_edges : array_like or int, optional
             Energy grid edges or the number of bins in the new distribution.
 
-            If edges are not given explicitly, the maximum energy is calculated
-            from ppar or pperp abscissa (whichever gives the highest) and the
-            minimum is set to zero.
+            If edges are not given explicitly, the range runs from zero to
+            the energy at the momentum grid corner with the largest magnitude.
         pitch_edges : array_like or int, optional
             Pitch grid edges or the number of bins in the new distribution.
 
@@ -1226,9 +1225,9 @@ class Dist(DataContainer):
             one given as input.
         """
         if isinstance(ekin_edges, int):
-            p2max = np.maximum(dist.abscissa_edges("ppar")[-1]**2,
-                               dist.abscissa_edges("ppar")[0]**2,
-                               dist.abscissa_edges("pperp")[-1]**2)
+            ppar_edges = dist.abscissa_edges("ppar")
+            pperp_max = dist.abscissa_edges("pperp")[-1]
+            p2max = max(ppar_edges[0]**2, ppar_edges[-1]**2) + pperp_max**2
             ekinmax = physlib.energy_momentum(mass, np.sqrt(p2max)).to("eV")
             ekin_edges = np.linspace(0*unyt.eV, ekinmax, ekin_edges)
         if isinstance(pitch_edges, int):
@@ -1304,8 +1303,8 @@ class Dist(DataContainer):
             if a != "ppar" and a != "pperp":
                 ranges.append(range(dist.abscissa(a).size))
 
-        #
-        ie = np.digitize(ekin0,  ekin_edges)-1
+        # NumPy digitize compares the raw values in each array.
+        ie = np.digitize(ekin0.to_value(ekin_edges.units), ekin_edges.v)-1
         ip = np.digitize(pitch0, pitch_edges)-1
         mask = np.logical_or.reduce([ie < 0, ip < 0, ie >= ekin_edges.size-1, ip >= pitch_edges.size-1])
         ie = ie[~mask]
