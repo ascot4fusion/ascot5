@@ -721,6 +721,107 @@ class TestAscot(unittest.TestCase):
                                "Converting ppar-pperp to ekin-pitch failed",
                                0.001)
 
+    def test_gc_error_toroidal_turns(self):
+        """A toroidal turn count must not change an axisymmetric error estimate."""
+        import ctypes
+        from a5py.ascotpy import ascot2py
+
+        a5 = Ascot("unittest.h5")
+        a5.data.active.efield.activate()
+        step = ascot2py._libraries["libascot.so"].step_gc_cashkarp
+        step.argtypes = [ctypes.POINTER(ascot2py.particle_simd_gc),
+                         ctypes.POINTER(ctypes.c_double),
+                         ctypes.POINTER(ctypes.c_double), ctypes.c_double,
+                         ctypes.POINTER(ascot2py.B_field_data),
+                         ctypes.POINTER(ascot2py.E_field_data), ctypes.c_int]
+        mrk = Marker.generate("gc", n=1, species="alpha")
+        mrk["r"][:] = 7.6
+        mrk["phi"][:] = 0
+        mrk["energy"][:] = 3.5e6
+        mrk["pitch"][:] = 0.9
+        p = ascot2py.particle_simd_gc()
+        ascot2py.particle_allocate_gc(ctypes.byref(p), 1)
+        try:
+            a5.simulation_initinputs()
+            a5.simulation_initmarkers(**mrk)
+            for dt in [1e-7, 1e-8, 1e-9]:
+                suggestions = []
+                states = []
+                for phi in [0, 2*np.pi*16384]:
+                    initial = a5._inistate[0]
+                    initial.phi = phi
+                    err = ascot2py.particle_state_to_gc(
+                        ctypes.byref(initial), 0, ctypes.byref(p), 0,
+                        ctypes.byref(a5._sim.B_data))
+                    self.assertEqual(err, 0)
+                    h = (ctypes.c_double * 1)(dt)
+                    hnext = (ctypes.c_double * 1)()
+                    step(ctypes.byref(p), h, hnext, 1e-10,
+                         ctypes.byref(a5._sim.B_data),
+                         ctypes.byref(a5._sim.E_data), 0)
+                    self.assertEqual(p.err[0], 0)
+                    suggestions.append(hnext[0])
+                    states.append([p.r[0], p.z[0], p.ppar[0], p.mu[0]])
+                with self.subTest(timestep=dt):
+                    self.assertTrue(np.isfinite(suggestions).all())
+                    self.assertEqual(suggestions[0], suggestions[1])
+                    np.testing.assert_array_equal(states[0], states[1])
+        finally:
+            for name, _ in p._fields_:
+                if name != "n_mrk":
+                    ascot2py.libascot_deallocate(getattr(p, name))
+            a5.simulation_free()
+
+    def test_gc_conservation(self):
+        """Adaptive GC tolerance must control drift over a long static orbit."""
+        from a5py.ascot5io.mhd import MHD_STAT
+        from a5py.ascot5io.options import Opt
+
+        a5 = Ascot("unittest.h5")
+        a5.data.active.efield.activate()
+        opt = Opt.get_default()
+        opt.update({"SIM_MODE": 2, "ENABLE_ORBIT_FOLLOWING": 1,
+                    "ENABLE_ADAPTIVE": 1, "ADAPTIVE_TOL_ORBIT": 1e-10,
+                    "ADAPTIVE_MAX_DRHO": 0.1, "ADAPTIVE_MAX_DPHI": 2,
+                    "FIXEDSTEP_USE_USERDEFINED": 1,
+                    "FIXEDSTEP_USERDEFINED": 1e-8,
+                    "ENDCOND_SIMTIMELIM": 1, "ENDCOND_LIM_SIMTIME": 0.34,
+                    "ENDCOND_MAX_MILEAGE": 0.34, "ENABLE_ORBITWRITE": 1,
+                    "ORBITWRITE_MODE": 1, "ORBITWRITE_INTERVAL": 3.4e-5,
+                    "ORBITWRITE_NPOINT": 10010})
+        mrk = Marker.generate("gc", n=2, species="proton")
+        mrk["r"][:] = 7.6
+        mrk["phi"][:] = 90
+        mrk["energy"][:] = 55000
+        mrk["pitch"] = np.array([0.4, 0.9])
+        # A mode without amplitude selects the MHD variant of the same step
+        mhd = MHD_STAT.create_dummy()
+        mhd["amplitude"] = np.zeros(mhd["nmode"])
+        for enable_mhd in [0, 1]:
+            opt["ENABLE_MHD"] = enable_mhd
+            try:
+                a5.simulation_initinputs(mhd=mhd)
+                a5.simulation_initoptions(**opt)
+                a5.simulation_initmarkers(**mrk)
+                run = a5.simulation_run(printsummary=False)
+                for mid in [1, 2]:
+                    with self.subTest(marker=mid, mhd=enable_mhd):
+                        endcond = run.getstate("endcond", state="end", ids=mid)
+                        self.assertTrue(State.endcond_check(
+                            int(endcond[0]), "TLIM NOT ABORTED"))
+                        time, energy, momentum = run.getorbit(
+                            "mileage", "ekin", "ptor", ids=mid)
+                        energy0, momentum0 = run.getstate(
+                            "ekin", "ptor", state="ini", ids=mid)
+                        self.assertGreater(time.max().to("s").v, 0.339)
+                        for value, initial in [(energy, energy0),
+                                               (momentum, momentum0)]:
+                            self.assertTrue(np.isfinite(value).all())
+                            self.assertLess(
+                                np.max(np.abs(value/initial - 1)), 1e-6)
+            finally:
+                a5.simulation_free()
+
 class TestMoments(unittest.TestCase):
     """Class for testing distribution moments.
     """
