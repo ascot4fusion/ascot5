@@ -721,6 +721,42 @@ class TestAscot(unittest.TestCase):
                                "Converting ppar-pperp to ekin-pitch failed",
                                0.001)
 
+    def test_mhd_gyroangle(self):
+        """A mode without amplitude must not change the adaptive GC step."""
+        from a5py.ascot5io.mhd import MHD_STAT
+        from a5py.ascot5io.options import Opt
+
+        a5 = Ascot("unittest.h5")
+        a5.data.active.efield.activate()
+        opt = Opt.get_default()
+        opt.update({"SIM_MODE": 2, "ENABLE_ORBIT_FOLLOWING": 1,
+                    "ENABLE_ADAPTIVE": 1, "ADAPTIVE_TOL_ORBIT": 1e-10,
+                    "ADAPTIVE_MAX_DRHO": 0.1, "ADAPTIVE_MAX_DPHI": 2,
+                    "FIXEDSTEP_USE_USERDEFINED": 1,
+                    "FIXEDSTEP_USERDEFINED": 1e-8,
+                    "ENDCOND_SIMTIMELIM": 1, "ENDCOND_LIM_SIMTIME": 1e-6,
+                    "ENDCOND_MAX_MILEAGE": 1e-6})
+        mrk = Marker.generate("gc", n=10, species="alpha")
+        mrk["r"][:] = np.linspace(6.8, 7.6, 10)
+        mrk["phi"][:] = 90
+        mrk["energy"][:] = 3.5e6
+        mrk["pitch"][:] = 0.5
+        mhd = MHD_STAT.create_dummy()
+        mhd["amplitude"] = np.zeros(mhd["nmode"])
+        zeta = []
+        for enable_mhd in [0, 1]:
+            opt["ENABLE_MHD"] = enable_mhd
+            try:
+                a5.simulation_initinputs(mhd=mhd)
+                a5.simulation_initoptions(**opt)
+                a5.simulation_initmarkers(**mrk)
+                run = a5.simulation_run(printsummary=False)
+                zeta.append(run.getstate("zeta", state="end").to("rad").v)
+            finally:
+                a5.simulation_free()
+        np.testing.assert_allclose(
+            np.exp(1j*zeta[1]), np.exp(1j*zeta[0]), rtol=0, atol=1e-6)
+
 class TestMoments(unittest.TestCase):
     """Class for testing distribution moments.
     """
