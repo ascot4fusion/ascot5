@@ -1070,5 +1070,35 @@ class TestPlotting(unittest.TestCase):
 
         plt.show(block=False)
 
+class TestGuidingCenterTransform(unittest.TestCase):
+    """Check the first-order guiding-center transformation."""
+
+    def test_straight_field_lines_keep_parallel_momentum(self):
+        """Without field-line curvature ppar is exact at every order."""
+        import ctypes
+        from a5py.ascotpy.libascot import _LIBASCOT
+
+        # B = b0 (1 + x/L) (0, ny, nz) has straight field lines and grad|B|.
+        b0, length, ny, nz, r = 2., 10., 0.6, 0.8, 5.
+        b, db = b0*(1 + r/length), b0/length
+        bdb = (ctypes.c_double*15)(0, 0, b*ny, 0, b*ny, db*ny, 0, 0,
+                                   b*nz, db*nz, 0, 0, 0, 0, 0)
+        mass, charge = 6.644657e-27, 3.204353e-19
+        real = ctypes.c_double
+
+        momentum = np.array([4., 3., 5.])*1e-20
+        out = [real() for _ in range(6)]
+        _LIBASCOT.gctransform_particle2guidingcenter(
+            real(mass), real(charge), bdb, real(r), real(0), real(0),
+            *(real(p) for p in momentum), *(ctypes.byref(v) for v in out))
+        exact = momentum[1]*ny + momentum[2]*nz
+        self.assertAlmostEqual(out[3].value/exact, 1, places=13)
+
+        ppar, mu, zeta = 6e-20, 4e-14, 0.7
+        _LIBASCOT.gctransform_guidingcenter2particle(
+            real(mass), real(charge), bdb, real(r), real(0), real(0),
+            real(ppar), real(mu), real(zeta), *(ctypes.byref(v) for v in out))
+        self.assertAlmostEqual(out[3].value/ppar, 1, places=13)
+
 if __name__ == '__main__':
     unittest.main()
