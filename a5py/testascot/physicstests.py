@@ -19,6 +19,7 @@ import unyt
 import subprocess
 import warnings
 import scipy
+import scipy.integrate
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -2026,11 +2027,11 @@ class PhysTest():
         ax2 = fig.add_subplot(2,1,2)
 
         ekindist.plot(axes=ax1)
-        ax1.plot(ekin, pdens * vol * gauss / np.trapz(gauss, ekin))
+        ax1.plot(ekin, pdens * vol * gauss / scipy.integrate.trapezoid(gauss, ekin))
         xidist.plot(axes=ax2)
         ax2.plot(pitch, 0.5 * pdens * vol * np.ones(pitch.shape))
 
-        eana  = pdens * vol * gauss / np.trapz(gauss,ekin)
+        eana  = pdens * vol * gauss / scipy.integrate.trapezoid(gauss, ekin)
         xiana = 0.5 * pdens * vol * np.ones(pitch.shape)
         ekin1 = ekindist.distribution()
         xi1   = xidist.distribution()
